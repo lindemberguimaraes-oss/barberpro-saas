@@ -117,7 +117,12 @@ export default function AgendaClient({ userRole, userBranchId }: AgendaClientPro
       ]);
 
       setAppointments(agJson.appointments || []);
-      setBarbers((barbJson.collaborators || []).filter((b: UserProfile) => b.active));
+      // Só quem atende cliente: recepcionista (ou quem foi marcado como "não atende") fica fora da agenda.
+      setBarbers(
+        (barbJson.collaborators || []).filter(
+          (b: UserProfile) => b.active && b.role !== "RECEPCIONISTA" && b.takes_appointments !== false
+        )
+      );
       setServices((servJson.services || []).filter((s: ServiceItem) => s.active));
       setProducts((prodJson.products || []).filter((p: ProductItem) => p.active && p.stock_qty > 0));
       setCustomers(custJson.customers || []);

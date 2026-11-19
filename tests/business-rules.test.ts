@@ -195,16 +195,18 @@ test("Despesas: vencimento das contas fixas e dia pendente do checklist diário"
   const open = () => true;
   const base = { today: "2026-11-19", checkTime: "19:00:00", isOpenOn: open };
   // Antes do horário e sem histórico: nada pendente
-  assert.equal(pendingChecklistDate({ ...base, nowTime: "18:59", answeredDates: new Set(), hasHistory: false }), null);
+  assert.equal(pendingChecklistDate({ ...base, nowTime: "18:59", answeredDates: new Set(), firstAnsweredDate: null }), null);
   // Depois do horário: hoje
-  assert.equal(pendingChecklistDate({ ...base, nowTime: "19:00", answeredDates: new Set(), hasHistory: false }), "2026-11-19");
+  assert.equal(pendingChecklistDate({ ...base, nowTime: "19:00", answeredDates: new Set(), firstAnsweredDate: null }), "2026-11-19");
   // Ontem sem resposta (filial já usa): cobra ontem primeiro, mesmo antes do horário
-  assert.equal(pendingChecklistDate({ ...base, nowTime: "09:00", answeredDates: new Set(), hasHistory: true }), "2026-11-18");
+  assert.equal(pendingChecklistDate({ ...base, nowTime: "09:00", answeredDates: new Set(), firstAnsweredDate: "2026-11-10" }), "2026-11-18");
+  // Começou a usar hoje: não cobra ontem (antes do recurso existir)
+  assert.equal(pendingChecklistDate({ ...base, nowTime: "19:30", answeredDates: new Set(["2026-11-19"]), firstAnsweredDate: "2026-11-19" }), null);
   // Ontem respondido, hoje ainda não chegou a hora
-  assert.equal(pendingChecklistDate({ ...base, nowTime: "09:00", answeredDates: new Set(["2026-11-18"]), hasHistory: true }), null);
+  assert.equal(pendingChecklistDate({ ...base, nowTime: "09:00", answeredDates: new Set(["2026-11-18"]), firstAnsweredDate: "2026-11-10" }), null);
   // Filial fechada ontem: não cobra
   assert.equal(
-    pendingChecklistDate({ ...base, nowTime: "09:00", answeredDates: new Set(), hasHistory: true, isOpenOn: (d) => d !== "2026-11-18" }),
+    pendingChecklistDate({ ...base, nowTime: "09:00", answeredDates: new Set(), firstAnsweredDate: "2026-11-10", isOpenOn: (d) => d !== "2026-11-18" }),
     null
   );
 });

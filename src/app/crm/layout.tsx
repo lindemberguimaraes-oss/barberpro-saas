@@ -84,6 +84,8 @@ export default function CrmLayout({ children }: { children: React.ReactNode }) {
         <CrmSidebar profile={session.profile} shopName={session.shopName} />
         <main className="flex-1 min-w-0 p-4 sm:p-8 max-w-7xl w-full">{children}</main>
       </div>
+      {/* Checklist diário de despesas: bloqueia a tela no horário da filial até ser respondido. */}
+      <DailyExpenseGate enabled={role === "ADMIN" || role === "RECEPCIONISTA"} />
     </CrmSessionProvider>
   );
 }

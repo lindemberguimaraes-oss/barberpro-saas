@@ -73,12 +73,15 @@ export function pendingChecklistDate(opts: {
   nowTime: string; // "HH:MM"
   checkTime: string; // "HH:MM" ou "HH:MM:SS"
   answeredDates: Set<string>;
-  hasHistory: boolean;
+  /** Data da primeira resposta da filial (null = nunca respondeu). Não cobra dias anteriores ao início do uso. */
+  firstAnsweredDate: string | null;
   isOpenOn: (isoDate: string) => boolean;
 }): string | null {
   const candidates: string[] = [];
   const yesterday = addDays(opts.today, -1);
-  if (opts.hasHistory && opts.isOpenOn(yesterday)) candidates.push(yesterday);
+  if (opts.firstAnsweredDate && opts.firstAnsweredDate <= yesterday && opts.isOpenOn(yesterday)) {
+    candidates.push(yesterday);
+  }
   if (opts.nowTime >= opts.checkTime.slice(0, 5) && opts.isOpenOn(opts.today)) candidates.push(opts.today);
   return candidates.find((d) => !opts.answeredDates.has(d)) ?? null;
 }

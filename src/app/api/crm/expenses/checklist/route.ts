@@ -25,10 +25,13 @@ async function computePending(supabase: Supa, branchId: string) {
   if (brErr || ckErr) return { error: migrationHint((brErr || ckErr)?.message) };
   if (!branch) return { error: "Filial não encontrada." };
 
-  const { count } = await supabase
+  const { data: first } = await supabase
     .from("daily_expense_checks")
-    .select("id", { count: "exact", head: true })
-    .eq("branch_id", branchId);
+    .select("check_date")
+    .eq("branch_id", branchId)
+    .order("check_date", { ascending: true })
+    .limit(1)
+    .maybeSingle();
 
   const hours = (branch.business_hours as WeeklySchedule | null) || null;
   const hasHours = hours && Object.keys(hours).length > 0;
@@ -37,7 +40,7 @@ async function computePending(supabase: Supa, branchId: string) {
     nowTime: now.time,
     checkTime: String(branch.expense_checklist_time || "19:00"),
     answeredDates: new Set((checks || []).map((c) => String(c.check_date))),
-    hasHistory: (count || 0) > 0,
+    firstAnsweredDate: first?.check_date ? String(first.check_date) : null,
     isOpenOn: (d) => !hasHours || generateWorkingSlotsForDate(d, null, hours).slots.length > 0
   });
 
