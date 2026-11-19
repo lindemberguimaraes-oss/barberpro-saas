@@ -37,12 +37,32 @@ ALTER TABLE public.users_profiles
 UPDATE public.users_profiles SET takes_appointments = FALSE
 WHERE role = 'RECEPCIONISTA' AND takes_appointments = TRUE;
 
-DROP VIEW IF EXISTS public.barber_profiles_public;
-CREATE VIEW public.barber_profiles_public AS
-SELECT id, full_name, avatar_url, specialty, chair_number, active, branch_id, work_schedule
-FROM public.users_profiles
-WHERE role <> 'RECEPCIONISTA' AND takes_appointments = TRUE;
-GRANT SELECT ON public.barber_profiles_public TO anon, authenticated;
+-- barber_profiles_public é uma TABELA mantida pelo gatilho trg_sync_barber_public.
+-- Quem não atende (recepcionista ou takes_appointments = false) sai da lista pública.
+CREATE SCHEMA IF NOT EXISTS private;
+CREATE OR REPLACE FUNCTION private.sync_barber_public()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $function$
+BEGIN
+  IF NEW.role::text = 'RECEPCIONISTA' OR NEW.takes_appointments IS NOT TRUE THEN
+    DELETE FROM public.barber_profiles_public WHERE id = NEW.id;
+    RETURN NEW;
+  END IF;
+  INSERT INTO public.barber_profiles_public (
+    id, full_name, avatar_url, specialty, chair_number, active, branch_id, work_schedule
+  ) VALUES (
+    NEW.id, NEW.full_name, NEW.avatar_url, NEW.specialty, NEW.chair_number, NEW.active, NEW.branch_id, NEW.work_schedule
+  )
+  ON CONFLICT (id) DO UPDATE SET
+    full_name = EXCLUDED.full_name, avatar_url = EXCLUDED.avatar_url, specialty = EXCLUDED.specialty,
+    chair_number = EXCLUDED.chair_number, active = EXCLUDED.active, branch_id = EXCLUDED.branch_id,
+    work_schedule = EXCLUDED.work_schedule;
+  RETURN NEW;
+END;
+$function$;
+
+DELETE FROM public.barber_profiles_public b
+USING public.users_profiles u
+WHERE b.id = u.id AND (u.role::text = 'RECEPCIONISTA' OR u.takes_appointments IS NOT TRUE);
 
 -- Gerente pode cadastrar/editar barbeiros E recepcionistas da própria filial.
 DROP POLICY IF EXISTS profiles_admin_insert ON public.users_profiles;
@@ -151,6 +171,9 @@ CREATE POLICY cash_staff_read ON public.cash_movements FOR SELECT USING (
 -- Recepcionista vê a agenda inteira da filial (como "ver todas as agendas").
 UPDATE public.users_profiles SET can_view_all_schedules = TRUE
 WHERE role = 'RECEPCIONISTA' AND can_view_all_schedules = FALSE;
+
+-- Atualiza o cache da API (PostgREST) para enxergar as tabelas novas.
+NOTIFY pgrst, 'reload schema';
 
 -- Conferência
 SELECT 'ok' AS status,
