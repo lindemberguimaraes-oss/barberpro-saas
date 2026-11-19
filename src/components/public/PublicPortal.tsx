@@ -525,7 +525,7 @@ export default function PublicPortal({
               <img
                 src={settings.logo_url}
                 alt=""
-                className="w-9 h-9 rounded-full object-cover ring-1 ring-[var(--accent)]/50 shrink-0"
+                className="w-10 h-10 object-contain shrink-0"
               />
             ) : (
               <span

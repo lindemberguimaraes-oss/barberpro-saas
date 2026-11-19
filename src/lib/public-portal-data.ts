@@ -10,27 +10,39 @@ import type {
 const FALLBACK_SETTINGS: BarbershopSettings = {
   id: "default",
   branch_id: null,
-  name: "BarberPro Studio",
-  slogan: "Estilo, precisão e atendimento personalizado. Agende seu horário em segundos.",
-  address: "Av. Principal, 1200 - Centro",
-  phone: "(85) 3333-0000",
-  whatsapp: "5585999999999",
-  instagram: "@barberprostudio",
-  opening_hours: "Seg a Sáb: 09h às 21h",
+  name: "Barbearia",
+  slogan: "",
+  address: "",
+  phone: "",
+  whatsapp: "",
+  whatsapp_enabled: false,
+  instagram: "",
+  opening_hours: "",
   cnpj: "",
-  highlight_enabled: true,
-  highlight_title: "EXPERIÊNCIA COMPLETA DE BARBEARIA",
-  highlight_description:
-    "Agende online em segundos, escolha seu barbeiro favorito e receba confirmação e recibo por e-mail.",
-  highlight_cta_text: "Agendar Horário",
+  highlight_enabled: false,
+  highlight_title: "",
+  highlight_description: "",
+  highlight_cta_text: "Agendar horário",
   theme_preset: "executive_sharp",
-  primary_color: "#dfa338",
-  secondary_color: "#0d141e",
+  primary_color: "#eabc81",
+  secondary_color: "#391f2a",
   logo_url: null,
-  hero_banner_url:
-    "https://images.unsplash.com/photo-1503951914875-452162b0f3f1?auto=format&fit=crop&w=1400&q=80",
-  updated_at: new Date().toISOString()
+  hero_banner_url: null,
+  updated_at: new Date(0).toISOString()
 };
+
+/** Uma unidade na página inicial (escolha da filial). */
+export interface PublicUnit {
+  id: string;
+  name: string;
+  slug: string;
+  address: string;
+  phone: string;
+  opening_hours: string;
+  instagram: string;
+  hero_banner_url: string | null;
+  logo_url: string | null;
+}
 
 export interface PublicPortalData {
   settings: BarbershopSettings;
@@ -39,6 +51,7 @@ export interface PublicPortalData {
   barbers: PublicBarber[];
   branches: Branch[];
   lockedBranch: Branch | null;
+  units: PublicUnit[];
 }
 
 export async function getPublicPortalData(branchSlug?: string): Promise<PublicPortalData | null> {
@@ -124,8 +137,27 @@ export async function getPublicPortalData(branchSlug?: string): Promise<PublicPo
       };
     }
 
+    // Cada unidade é um site separado: só os serviços e a equipe dela.
     services = services.filter((s) => !s.branch_id || s.branch_id === lockedBranch!.id);
+    barbers = barbers.filter((b) => b.branch_id === lockedBranch!.id);
   }
 
-  return { settings, services, products, barbers, branches, lockedBranch };
+  const units: PublicUnit[] = branches
+    .filter((b) => b.slug)
+    .map((b) => {
+      const custom = settingsRows.find((r) => r.branch_id === b.id);
+      return {
+        id: b.id,
+        name: custom?.name || b.name,
+        slug: b.slug as string,
+        address: custom?.address || b.address || "",
+        phone: custom?.phone || b.phone || "",
+        opening_hours: custom?.opening_hours || b.opening_hours || "",
+        instagram: custom?.instagram || "",
+        hero_banner_url: custom?.hero_banner_url || globalSettings.hero_banner_url || null,
+        logo_url: custom?.logo_url || globalSettings.logo_url || null
+      };
+    });
+
+  return { settings, services, products, barbers, branches, lockedBranch, units };
 }

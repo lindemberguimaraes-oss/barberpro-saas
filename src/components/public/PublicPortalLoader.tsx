@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import PublicPortal from "@/components/public/PublicPortal";
+import UnitChooser from "@/components/public/UnitChooser";
 import { apiFetch } from "@/lib/api-client";
 import type { PublicPortalData } from "@/lib/public-portal-data";
 
@@ -37,6 +38,22 @@ export default function PublicPortalLoader({ fromPath = false }: { fromPath?: bo
       .catch(() => setError("Não foi possível conectar ao servidor de agendamentos."));
   }, [fromPath]);
 
+  // Página inicial com várias unidades: cada uma é um site separado, aqui só se escolhe.
+  const units = data?.units ?? [];
+  const chooseUnit = !fromPath && units.length > 1;
+  const onlyUnit = !fromPath && units.length === 1 ? units[0] : null;
+
+  useEffect(() => {
+    if (onlyUnit) window.location.replace(`/u/${encodeURIComponent(onlyUnit.slug)}${window.location.search}`);
+  }, [onlyUnit]);
+
+  useEffect(() => {
+    if (!data) return;
+    document.title = chooseUnit
+      ? `${data.settings.name} • Escolha sua unidade`
+      : `${data.settings.name} • Agende seu horário`;
+  }, [data, chooseUnit]);
+
   if (error) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center gap-3 bg-ink-950 text-gray-200 px-4 text-center">
@@ -48,13 +65,15 @@ export default function PublicPortalLoader({ fromPath = false }: { fromPath?: bo
     );
   }
 
-  if (!data) {
+  if (!data || onlyUnit) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-ink-950 text-sm text-gray-400">
         Carregando agenda...
       </div>
     );
   }
+
+  if (chooseUnit) return <UnitChooser settings={data.settings} units={units} />;
 
   return (
     <PublicPortal

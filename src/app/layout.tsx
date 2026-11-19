@@ -21,7 +21,7 @@ const barlow = Barlow({
 });
 
 export const metadata: Metadata = {
-  title: "BarberPro • Agende seu horário",
+  title: "Agende seu horário",
   description:
     "Agende seu corte em segundos: escolha o serviço, o barbeiro e o horário. Confirmação imediata por e-mail, sem cadastro."
 };
