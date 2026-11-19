@@ -122,7 +122,7 @@ export default function FiliaisClient({ initialBranches, staffSummary }: Filiais
         opening_hours: openingHours || formatWeeklyScheduleSummary(businessHours),
         business_hours: businessHours,
         cnpj: cnpj || null,
-        // Só envia quando muda: funciona mesmo antes da migração expenses_checklist.sql.
+        // Só envia quando muda: funciona mesmo antes da migração expenses_checklist_2_tabelas.sql.
         ...(checklistTime !== String(editingBranch?.expense_checklist_time || "19:00").slice(0, 5)
           ? { expense_checklist_time: checklistTime }
           : {})

@@ -1,21 +1,9 @@
 -- ============================================================================
 -- BARBERSHOP SAAS — DESPESAS FIXAS, CHECKLIST DIÁRIO E PERFIL RECEPCIONISTA
 -- ============================================================================
--- Executar no SQL Editor do Supabase, DEPOIS de schema_fixes.sql.
--- Idempotente (pode rodar mais de uma vez).
---
--- ATENÇÃO: o Postgres não permite usar um valor novo de ENUM na mesma transação
--- em que ele foi criado. Por isso este arquivo tem DUAS PARTES:
---   1) Rode só a PARTE 1 (até a linha "FIM DA PARTE 1").
---   2) Depois rode a PARTE 2 (o restante).
+-- PASSO 2 de 2. Rode DEPOIS do expenses_checklist_1_perfil.sql, numa consulta nova.
+-- Idempotente: pode rodar de novo se precisar.
 -- ============================================================================
-
--- ======================= PARTE 1 ===========================================
-ALTER TYPE public.user_role ADD VALUE IF NOT EXISTS 'RECEPCIONISTA';
--- ======================= FIM DA PARTE 1 ====================================
-
-
--- ======================= PARTE 2 ===========================================
 
 -- 1. Helpers --------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.current_user_branch_id()
@@ -168,4 +156,3 @@ WHERE role = 'RECEPCIONISTA' AND can_view_all_schedules = FALSE;
 SELECT 'ok' AS status,
        (SELECT count(*) FROM public.fixed_expenses) AS despesas_fixas,
        (SELECT count(*) FROM public.daily_expense_checks) AS checklists;
--- ======================= FIM DA PARTE 2 ====================================

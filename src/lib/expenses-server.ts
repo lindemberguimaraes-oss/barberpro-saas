@@ -27,7 +27,7 @@ export function resolveOperatingBranch(
 /** Mensagem amigável quando a migração SQL ainda não foi aplicada no Supabase. */
 export function migrationHint(message: string | undefined): string {
   if (message && /relation .* does not exist|could not find the table|schema cache/i.test(message)) {
-    return "Recurso de despesas ainda não ativado no banco: rode supabase/expenses_checklist.sql no Supabase.";
+    return "Recurso de despesas ainda não ativado no banco: rode supabase/expenses_checklist_1_perfil.sql e depois expenses_checklist_2_tabelas.sql no Supabase.";
   }
   return message || "Erro ao acessar o banco.";
 }

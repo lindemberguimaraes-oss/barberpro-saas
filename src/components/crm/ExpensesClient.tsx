@@ -198,8 +198,9 @@ export default function ExpensesClient() {
           <p className="font-semibold text-amber-200">Ative as contas fixas e o checklist diário</p>
           <p className="text-amber-100/80 mt-1">
             O lançamento rápido de despesas já funciona. Para cadastrar contas fixas (aluguel, energia...) e ligar o
-            aviso diário, rode uma vez o arquivo <code className="text-amber-200">supabase/expenses_checklist.sql</code> no
-            SQL Editor do Supabase (parte 1, depois parte 2).
+            aviso diário, rode no SQL Editor do Supabase, em duas consultas separadas e nesta ordem:{" "}
+            <code className="text-amber-200">supabase/expenses_checklist_1_perfil.sql</code> e depois{" "}
+            <code className="text-amber-200">supabase/expenses_checklist_2_tabelas.sql</code>.
           </p>
         </div>
       )}
