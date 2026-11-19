@@ -18,7 +18,6 @@ import {
 } from "lucide-react";
 import { BarberProLogo } from "@/components/brand/BarberProLogo";
 import { apiFetch } from "@/lib/api-client";
-import MarketingHeader from "@/components/marketing/MarketingHeader";
 
 const FEATURES = [
   {
@@ -77,7 +76,28 @@ const STEPS = [
 export default function BarberProLanding() {
   return (
     <div className="min-h-screen bg-ink-950 text-bone">
-      <MarketingHeader />
+      <header className="sticky top-0 z-30 border-b border-line/60 bg-ink-950/85 backdrop-blur">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+          <BarberProLogo />
+          <nav className="flex items-center gap-2 sm:gap-5 text-sm">
+            <a href="#recursos" className="hidden sm:inline text-gray-400 hover:text-bone">
+              Recursos
+            </a>
+            <a href="#cliente" className="hidden sm:inline text-gray-400 hover:text-bone">
+              Cliente
+            </a>
+            <a href="/login" className="text-gray-400 hover:text-bone">
+              Entrar
+            </a>
+            <a
+              href="#contato"
+              className="rounded-xl bg-brass text-ink-950 font-semibold px-3.5 py-2 hover:bg-brass-light transition"
+            >
+              Quero para minha barbearia
+            </a>
+          </nav>
+        </div>
+      </header>
 
       {/* Hero */}
       <section className="relative overflow-hidden">
@@ -102,10 +122,10 @@ export default function BarberProLanding() {
                 Quero para minha barbearia <ArrowRight className="w-4 h-4" />
               </a>
               <a
-                href="/barbearias"
+                href="/c/peaky-blinders"
                 className="rounded-xl border border-line px-5 py-3 inline-flex items-center gap-2 text-gray-200 hover:border-gray-500 transition"
               >
-                Ver barbearias que usam
+                Ver um cliente real
               </a>
             </div>
           </div>

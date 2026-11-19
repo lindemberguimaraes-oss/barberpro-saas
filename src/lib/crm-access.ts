@@ -12,6 +12,7 @@ export const CRM_ACCESS: { prefix: string; roles: UserRole[] }[] = [
   { prefix: "/crm/despesas", roles: ["MASTER", "ADMIN", "RECEPCIONISTA"] },
   // Caixa: recepção entra só na aba Despesas (a página escolhe as abas por papel).
   { prefix: "/crm/financeiro", roles: ["MASTER", "ADMIN", "COLABORADOR", "RECEPCIONISTA"] },
+  { prefix: "/crm/barbearias", roles: ["MASTER"] },
   { prefix: "/crm/filiais", roles: ["MASTER"] },
   { prefix: "/crm/interessados", roles: ["MASTER"] },
   { prefix: "/crm/campanhas", roles: ["MASTER", "ADMIN"] },

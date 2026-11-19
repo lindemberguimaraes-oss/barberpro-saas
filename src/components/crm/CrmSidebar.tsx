@@ -16,6 +16,7 @@ import {
   Palette,
   Scissors,
   ShoppingBag,
+  Store,
   UserCog,
   Users,
   Wallet
@@ -49,6 +50,7 @@ export default function CrmSidebar({ profile, shopName }: CrmSidebarProps) {
     { href: "/crm/clientes", label: "Clientes", icon: Users },
     { href: "/crm/pdv", label: "Produtos e PDV", icon: ShoppingBag },
     { href: "/crm/financeiro", label: "Caixa", icon: Wallet },
+    { href: "/crm/barbearias", label: "Barbearias", icon: Store },
     { href: "/crm/filiais", label: "Filiais", icon: Building2 },
     { href: "/crm/campanhas", label: "Campanhas", icon: Megaphone },
     { href: "/crm/cms", label: "Site e catálogo", icon: Palette },
