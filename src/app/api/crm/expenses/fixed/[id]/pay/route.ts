@@ -41,7 +41,11 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
   }
 
   const refMonth = `${parsed.data.month}-01`;
-  const paidOn = parsed.data.paid_on || getSaoPauloNow().date;
+  const today = getSaoPauloNow().date;
+  const paidOn = parsed.data.paid_on || today;
+  if (paidOn > today) {
+    return NextResponse.json({ error: "A data do pagamento não pode ser no futuro." }, { status: 400 });
+  }
 
   const { data: already } = await supabase
     .from("fixed_expense_payments")

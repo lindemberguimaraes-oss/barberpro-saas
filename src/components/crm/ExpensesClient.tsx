@@ -37,11 +37,30 @@ interface FixedRow {
   payment: { paid_amount: number; paid_on: string } | null;
 }
 
+interface Ledger {
+  servicesNet: number;
+  products: number;
+  otherInflows: number;
+  inflowsTotal: number;
+  commissions: number;
+  fixedPaid: number;
+  variableExpenses: number;
+  withdrawals: number;
+  refunds: number;
+  outflowsTotal: number;
+  monthResult: number;
+  fixedToPay: number;
+  projectedResult: number;
+}
+
 interface Overview {
   branchId: string;
   branches: { id: string; name: string }[];
   today: string;
   month: string;
+  monthEnd: string;
+  setupRequired: boolean;
+  ledger: Ledger | null;
   checklistTime: string;
   canManageFixed: boolean;
   fixed: FixedRow[];
@@ -119,11 +138,10 @@ export default function ExpensesClient() {
   const totals = useMemo(() => {
     if (!data) return null;
     const active = data.fixed.filter((f) => f.active);
-    const paid = active.filter((f) => f.payment);
     return {
       fixedPlanned: active.reduce((a, f) => a + Number(f.amount), 0),
-      fixedPaid: paid.reduce((a, f) => a + Number(f.payment?.paid_amount || 0), 0),
-      fixedOpen: active.filter((f) => !f.payment).length,
+      fixedOpenCount: active.filter((f) => !f.payment).length,
+      fixedOpenAmount: active.filter((f) => !f.payment).reduce((a, f) => a + Number(f.amount), 0),
       overdue: active.filter((f) => f.status === "VENCIDA").length,
       variable: data.variable.reduce((a, v) => a + Number(v.amount), 0)
     };
@@ -175,17 +193,31 @@ export default function ExpensesClient() {
 
       {error && <div className="rounded-xl border border-red-500/40 bg-red-500/10 p-3 text-sm text-red-300">{error}</div>}
 
-      <section className="grid grid-cols-2 lg:grid-cols-4 gap-3" aria-label="Resumo do mês">
-        <Kpi label="Contas fixas previstas" value={brl(totals.fixedPlanned)} />
-        <Kpi label="Fixas pagas" value={brl(totals.fixedPaid)} tone="ok" />
-        <Kpi
-          label="Fixas em aberto"
-          value={String(totals.fixedOpen)}
-          hint={totals.overdue ? `${totals.overdue} vencida(s)` : undefined}
-          tone={totals.overdue ? "bad" : undefined}
-        />
-        <Kpi label="Variáveis no mês" value={brl(totals.variable)} />
-      </section>
+      {data.setupRequired && (
+        <div className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-5 text-sm">
+          <p className="font-semibold text-amber-200">Ative as contas fixas e o checklist diário</p>
+          <p className="text-amber-100/80 mt-1">
+            O lançamento rápido de despesas já funciona. Para cadastrar contas fixas (aluguel, energia...) e ligar o
+            aviso diário, rode uma vez o arquivo <code className="text-amber-200">supabase/expenses_checklist.sql</code> no
+            SQL Editor do Supabase (parte 1, depois parte 2).
+          </p>
+        </div>
+      )}
+
+      {data.ledger ? (
+        <MonthLedger ledger={data.ledger} month={data.month} monthEnd={data.monthEnd} />
+      ) : (
+        <section className="grid grid-cols-2 lg:grid-cols-3 gap-3" aria-label="Despesas do mês">
+          <Kpi label="Contas fixas do mês" value={brl(totals.fixedPlanned)} />
+          <Kpi
+            label="Contas em aberto"
+            value={brl(totals.fixedOpenAmount)}
+            hint={totals.overdue ? `${totals.overdue} vencida(s)` : undefined}
+            tone={totals.overdue ? "bad" : undefined}
+          />
+          <Kpi label="Despesas do dia a dia" value={brl(totals.variable)} />
+        </section>
+      )}
 
       <div className="grid xl:grid-cols-[1.3fr_1fr] gap-6 items-start">
         <FixedExpensesCard data={data} onChanged={load} flash={flash} />
@@ -195,10 +227,13 @@ export default function ExpensesClient() {
       <div className="grid xl:grid-cols-[1.3fr_1fr] gap-6 items-start">
         <section className={card}>
           <h2 className="font-display text-xl font-semibold flex items-center gap-2">
-            <Receipt className="w-5 h-5 text-brass" /> Despesas variáveis do mês
+            <Receipt className="w-5 h-5 text-brass" /> Despesas do dia a dia — {monthLabel(data.month)}
           </h2>
+          <p className="text-xs text-gray-400 mt-1">
+            Compras e gastos variáveis. Pagamentos de contas fixas aparecem só na lista de contas fixas.
+          </p>
           {data.variable.length === 0 ? (
-            <p className="text-sm text-gray-400 mt-4">Nenhuma despesa lançada neste mês.</p>
+            <p className="text-sm text-gray-400 mt-4">Nenhuma despesa variável lançada neste mês.</p>
           ) : (
             <ul className="mt-4 divide-y divide-line">
               {data.variable.map((v) => (
@@ -249,6 +284,79 @@ export default function ExpensesClient() {
   );
 }
 
+/**
+ * Resumo do mês no regime de caixa — mesmos números da tela Caixa com o mesmo período.
+ * Entradas − Saídas = Resultado do mês; menos as contas fixas ainda em aberto = Saldo previsto.
+ */
+function MonthLedger({ ledger, month, monthEnd }: { ledger: Ledger; month: string; monthEnd: string }) {
+  const Row = ({ label, value, sign, strong }: { label: string; value: number; sign?: "+" | "−"; strong?: boolean }) => (
+    <div className={`flex items-center justify-between gap-3 py-1.5 ${strong ? "font-semibold" : "text-gray-300"}`}>
+      <span className="text-sm">{label}</span>
+      <span className="tabular-nums text-sm">
+        {sign && value > 0 ? `${sign} ` : ""}
+        {brl(value)}
+      </span>
+    </div>
+  );
+  const resultTone = ledger.monthResult >= 0 ? "text-emerald-300" : "text-red-300";
+  const projectedTone = ledger.projectedResult >= 0 ? "text-emerald-300" : "text-red-300";
+
+  return (
+    <section className={card} aria-label="Resumo do mês">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="font-display text-xl font-semibold">Resumo de {monthLabel(month)}</h2>
+        <p className="text-xs text-gray-400">
+          {dmy(month)} a {dmy(monthEnd)} · mesmos valores da tela Caixa nesse período
+        </p>
+      </div>
+
+      <div className="mt-4 grid md:grid-cols-2 gap-x-10 gap-y-4">
+        <div>
+          <p className="text-xs uppercase tracking-wider text-emerald-300/80 mb-1">Entradas</p>
+          <Row label="Serviços (líquido de descontos)" value={ledger.servicesNet} />
+          <Row label="Produtos vendidos (PDV)" value={ledger.products} />
+          <Row label="Outras entradas" value={ledger.otherInflows} />
+          <div className="border-t border-line mt-1">
+            <Row label="Total de entradas" value={ledger.inflowsTotal} strong />
+          </div>
+        </div>
+        <div>
+          <p className="text-xs uppercase tracking-wider text-red-300/80 mb-1">Saídas</p>
+          <Row label="Comissões dos barbeiros" value={ledger.commissions} />
+          <Row label="Contas fixas pagas" value={ledger.fixedPaid} />
+          <Row label="Despesas do dia a dia" value={ledger.variableExpenses} />
+          {(ledger.withdrawals > 0 || ledger.refunds > 0) && (
+            <Row label="Sangrias e estornos" value={ledger.withdrawals + ledger.refunds} />
+          )}
+          <div className="border-t border-line mt-1">
+            <Row label="Total de saídas" value={ledger.outflowsTotal} strong />
+          </div>
+        </div>
+      </div>
+
+      <div className="mt-5 grid sm:grid-cols-3 gap-3">
+        <div className="rounded-xl bg-ink-900 p-4">
+          <p className="text-xs text-gray-400">Resultado do mês</p>
+          <p className={`text-xl font-semibold tabular-nums mt-1 ${resultTone}`}>{brl(ledger.monthResult)}</p>
+          <p className="text-[11px] text-gray-500 mt-0.5">Entradas − saídas</p>
+        </div>
+        <div className="rounded-xl bg-ink-900 p-4">
+          <p className="text-xs text-gray-400">Contas fixas ainda a pagar</p>
+          <p className={`text-xl font-semibold tabular-nums mt-1 ${ledger.fixedToPay > 0 ? "text-amber-300" : "text-bone"}`}>
+            {brl(ledger.fixedToPay)}
+          </p>
+          <p className="text-[11px] text-gray-500 mt-0.5">Previstas e não pagas neste mês</p>
+        </div>
+        <div className="rounded-xl bg-ink-900 p-4">
+          <p className="text-xs text-gray-400">Saldo previsto</p>
+          <p className={`text-xl font-semibold tabular-nums mt-1 ${projectedTone}`}>{brl(ledger.projectedResult)}</p>
+          <p className="text-[11px] text-gray-500 mt-0.5">Resultado − contas a pagar</p>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function Kpi({ label, value, hint, tone }: { label: string; value: string; hint?: string; tone?: "ok" | "bad" }) {
   return (
     <div className="rounded-2xl border border-line bg-ink-800 p-4">
@@ -273,6 +381,11 @@ function FixedExpensesCard({ data, onChanged, flash }: { data: Overview; onChang
   const [editing, setEditing] = useState<Partial<FixedRow> | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+
+  function startNew() {
+    setEditing({ name: "", amount: undefined, due_day: 10 });
+    setErr(null);
+  }
 
   function openPay(row: FixedRow) {
     setPaying(row);
@@ -350,16 +463,14 @@ function FixedExpensesCard({ data, onChanged, flash }: { data: Overview; onChang
         <h2 className="font-display text-xl font-semibold flex items-center gap-2">
           <CalendarClock className="w-5 h-5 text-brass" /> Contas fixas — {monthLabel(data.month)}
         </h2>
-        {data.canManageFixed && (
+        {data.canManageFixed && data.fixed.length > 0 && !editing && (
           <button
             type="button"
-            onClick={() => {
-              setEditing({ name: "", amount: undefined, due_day: 10 });
-              setErr(null);
-            }}
-            className="px-3 py-2 rounded-lg border border-line text-sm hover:border-brass inline-flex items-center gap-1.5"
+            onClick={startNew}
+            disabled={data.setupRequired}
+            className="px-3 py-2 rounded-lg bg-brass text-ink-950 font-semibold text-sm hover:bg-brass-light disabled:opacity-40 inline-flex items-center gap-1.5"
           >
-            <Plus className="w-4 h-4 text-brass" /> Nova conta
+            <Plus className="w-4 h-4" /> Cadastrar conta fixa
           </button>
         )}
       </div>
@@ -414,11 +525,23 @@ function FixedExpensesCard({ data, onChanged, flash }: { data: Overview; onChang
         </div>
       )}
 
-      {data.fixed.length === 0 ? (
-        <p className="text-sm text-gray-400 mt-4">
-          Nenhuma conta fixa cadastrada.{data.canManageFixed ? " Cadastre aluguel, energia, internet..." : " Peça ao gerente para cadastrar."}
-        </p>
-      ) : (
+      {data.fixed.length === 0 && !editing ? (
+        <div className="mt-4 rounded-xl border border-dashed border-line p-5">
+          <p className="font-medium">Nenhuma conta fixa cadastrada ainda.</p>
+          <ol className="mt-3 space-y-1.5 text-sm text-gray-400 list-decimal list-inside">
+            <li>Cadastre cada conta uma única vez: nome, valor previsto e dia do vencimento.</li>
+            <li>Todo mês ela aparece aqui sozinha, com a situação (a vencer, vence hoje, vencida).</li>
+            <li>Ao pagar, clique em &quot;Marcar como paga&quot;: o valor real sai do caixa na data do pagamento.</li>
+          </ol>
+          {data.canManageFixed ? (
+            <button type="button" onClick={startNew} disabled={data.setupRequired} className={`${primary} mt-4`}>
+              <Plus className="w-4 h-4" /> Cadastrar primeira conta fixa
+            </button>
+          ) : (
+            <p className="text-sm text-gray-400 mt-4">O cadastro das contas fixas é feito pelo gerente.</p>
+          )}
+        </div>
+      ) : data.fixed.length === 0 ? null : (
         <ul className="mt-4 divide-y divide-line">
           {data.fixed.map((f) => {
             const st = STATUS_STYLE[f.status];
