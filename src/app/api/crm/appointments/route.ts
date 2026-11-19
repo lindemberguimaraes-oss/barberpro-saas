@@ -35,7 +35,8 @@ export async function GET(request: NextRequest) {
       `*,
        customer:customers(id, name, email, phone, total_cuts, total_no_shows),
        collaborator:users_profiles!appointments_collaborator_id_fkey(id, full_name, avatar_url, chair_number, commission_pct),
-       service:services(id, name, duration_minutes)`
+       service:services(id, name, duration_minutes),
+       campaign:campaigns(code)`
     )
     .order("appointment_date", { ascending: false })
     .order("start_time", { ascending: true });

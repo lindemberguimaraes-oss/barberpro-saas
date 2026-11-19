@@ -11,6 +11,7 @@ import {
   ExternalLink,
   Gauge,
   LogOut,
+  Megaphone,
   Palette,
   Scissors,
   ShoppingBag,
@@ -48,6 +49,7 @@ export default function CrmSidebar({ profile, shopName }: CrmSidebarProps) {
     { href: "/crm/pdv", label: "Produtos e PDV", icon: ShoppingBag },
     { href: "/crm/financeiro", label: "Caixa", icon: Wallet },
     { href: "/crm/filiais", label: "Filiais", icon: Building2 },
+    { href: "/crm/campanhas", label: "Campanhas", icon: Megaphone },
     { href: "/crm/cms", label: "Site e catálogo", icon: Palette },
     { href: "/crm/equipe", label: "Equipe", icon: UserCog }
   ].filter((item) => canOpenCrmPath(profile.role, item.href));

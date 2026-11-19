@@ -262,3 +262,71 @@ export async function sendCompletionReceiptEmail(input: SendReceiptEmailInput) {
     onSuccessField: "receipt_email_sent"
   });
 }
+
+export interface SendCampaignEmailInput {
+  to: string;
+  customerName: string;
+  headline: string;
+  message: string;
+  code: string;
+  discountPct: number;
+  endsOn: string;
+  bookingUrl: string;
+  unsubscribeUrl: string;
+  settings: Pick<BarbershopSettings, "name" | "address" | "phone"> & {
+    primary_color?: string | null;
+    secondary_color?: string | null;
+  };
+}
+
+/** E-mail de campanha (marketing) com botão de agendar e link para sair da lista. */
+export async function sendCampaignEmail(input: SendCampaignEmailInput) {
+  const accent = input.settings.primary_color || "#dfa338";
+  const secondary = input.settings.secondary_color || "#0d141e";
+  const firstName = input.customerName.trim().split(/\s+/)[0] || input.customerName;
+  const endsOn = input.endsOn.split("-").reverse().slice(0, 2).join("/");
+  const pct = Number.isInteger(input.discountPct) ? String(input.discountPct) : input.discountPct.toFixed(1).replace(".", ",");
+  const discountBlock =
+    input.discountPct > 0
+      ? `<div style="background:#f9fafb; border:1px dashed ${escapeHtml(accent)}; border-radius:6px; padding:16px; margin:18px 0; text-align:center;">
+           <p style="margin:0; font-size:12px; text-transform:uppercase; letter-spacing:1px; color:#6b7280;">Seu cupom</p>
+           <p style="margin:6px 0; font-size:26px; font-weight:bold; letter-spacing:2px; color:#111827;">${escapeHtml(input.code)}</p>
+           <p style="margin:0; font-size:14px; color:#374151;">${escapeHtml(pct)}% de desconto · válido até ${escapeHtml(endsOn)}</p>
+         </div>`
+      : `<p style="font-size:13px; color:#6b7280;">Válido até ${escapeHtml(endsOn)}.</p>`;
+  const paragraphs = input.message
+    .split(/\n{2,}/)
+    .map((p) => `<p>${escapeHtml(p).replace(/\n/g, "<br/>")}</p>`)
+    .join("");
+
+  const html = `
+    <div style="font-family: Arial, Helvetica, sans-serif; background:#f4f5f7; padding:24px;">
+      <div style="max-width:560px; margin:0 auto; background:#ffffff; border-radius:6px; overflow:hidden; border:1px solid #e5e7eb;">
+        <div style="background:${escapeHtml(secondary)}; padding:24px; text-align:center; border-bottom:4px solid ${escapeHtml(accent)};">
+          <h1 style="margin:0; font-size:22px; color:${escapeHtml(accent)};">${escapeHtml(input.settings.name)}</h1>
+        </div>
+        <div style="padding:24px; color:#1f2937; font-size:14px; line-height:1.6;">
+          <p>Olá, <strong>${escapeHtml(firstName)}</strong>!</p>
+          <h2 style="font-size:20px; color:#111827; margin:8px 0 12px;">${escapeHtml(input.headline)}</h2>
+          ${paragraphs}
+          ${discountBlock}
+          <p style="text-align:center; margin:22px 0;">
+            <a href="${escapeHtml(input.bookingUrl)}" style="background:${escapeHtml(accent)}; color:#111827; text-decoration:none; font-weight:bold; padding:12px 26px; border-radius:6px; display:inline-block;">Agendar meu horário</a>
+          </p>
+          <p style="font-size:12px; color:#6b7280;">${escapeHtml(input.settings.address)} · ${escapeHtml(input.settings.phone)}</p>
+        </div>
+        <div style="padding:14px 24px; background:#f9fafb; font-size:11px; color:#9ca3af; text-align:center;">
+          Você recebeu este e-mail por ser cliente da ${escapeHtml(input.settings.name)}.
+          <a href="${escapeHtml(input.unsubscribeUrl)}" style="color:#6b7280;">Não quero mais receber promoções</a>.
+        </div>
+      </div>
+    </div>
+  `;
+
+  return dispatchEmail({
+    appointmentId: null,
+    to: input.to,
+    subject: `${input.headline} — ${input.settings.name}`,
+    html
+  });
+}

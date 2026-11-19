@@ -210,3 +210,54 @@ test("Despesas: vencimento das contas fixas e dia pendente do checklist diário"
     null
   );
 });
+
+test("campanhas: cupom, público, link rastreado, legenda e resultado", async () => {
+  const { normalizeCampaignCode, isValidCampaignCode, matchesAudience, campaignLink, instagramCaption, summarizeCampaign } =
+    await import("../src/lib/campaigns.ts");
+
+  // Cupom: sem acento, espaço ou símbolo, sempre maiúsculo
+  assert.equal(normalizeCampaignCode("Volta às aulas 10%"), "VOLTAASAULAS10");
+  assert.equal(isValidCampaignCode("AB"), false);
+  assert.equal(isValidCampaignCode("VOLTA10"), true);
+
+  // Públicos de e-mail
+  const now = "2026-11-19T12:00:00.000Z";
+  const base = { email: "a@b.com", last_visit_at: "2026-10-01T12:00:00.000Z", total_cuts: 1, total_no_shows: 0 };
+  assert.equal(matchesAudience(base, "SEM_RETORNO_30", now), true); // 49 dias
+  assert.equal(matchesAudience(base, "SEM_RETORNO_60", now), false);
+  assert.equal(matchesAudience({ ...base, email: null }, "TODOS", now), false); // sem e-mail
+  assert.equal(matchesAudience({ ...base, marketing_opt_out: true }, "TODOS", now), false); // pediu para sair
+  assert.equal(matchesAudience(base, "NENHUM", now), false); // campanha só de Instagram
+  assert.equal(matchesAudience({ ...base, total_no_shows: 1 }, "FALTOU", now), true);
+  assert.equal(matchesAudience({ ...base, total_cuts: 3 }, "FIEIS", now), true);
+
+  // Link: filial e origem
+  assert.equal(
+    campaignLink({ origin: "https://x.web.app/", branchSlug: "messejana", code: "VOLTA10", source: "instagram" }),
+    "https://x.web.app/u/messejana?c=VOLTA10&origem=instagram"
+  );
+  assert.equal(campaignLink({ origin: "https://x.web.app", code: "VOLTA10", source: "email" }), "https://x.web.app/?c=VOLTA10&origem=email");
+
+  // Legenda menciona cupom, desconto e validade
+  const caption = instagramCaption({ shopName: "Peaky Blinders", headline: "Corte com desconto", message: "", code: "VOLTA10", discountPct: 10, endsOn: "2026-12-05" });
+  assert.match(caption, /VOLTA10/);
+  assert.match(caption, /10% de desconto/);
+  assert.match(caption, /05\/12/);
+
+  // Resultado: faturamento só de concluídos, líquido do desconto; conversão = agendamentos / visitas
+  const r = summarizeCampaign(
+    [{ source: "instagram" }, { source: "instagram" }, { source: "email" }, { source: "x" }],
+    [
+      { status: "CONCLUIDO", price_snapshot: 50, discount_amount: 5, traffic_source: "instagram" },
+      { status: "CONFIRMADO", price_snapshot: 50, discount_amount: 5, traffic_source: "email" }
+    ]
+  );
+  assert.equal(r.visits, 4);
+  assert.equal(r.bookings, 2);
+  assert.equal(r.revenue, 45);
+  assert.equal(r.discount, 5);
+  assert.equal(r.conversion, 50);
+  assert.equal(r.bySource.instagram.visits, 2);
+  assert.equal(r.bySource.link.visits, 1);
+  assert.equal(r.bySource.email.bookings, 1);
+});

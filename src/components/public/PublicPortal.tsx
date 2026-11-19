@@ -78,6 +78,8 @@ interface BookingConfirmation {
   customerName: string;
   customerEmail: string;
   emailSent: boolean;
+  campaignCode?: string | null;
+  discount?: number;
 }
 
 const ANY_BARBER = "ANY";
@@ -155,6 +157,26 @@ export default function PublicPortal({
     setCustomerEmail(saved.email);
     setReturningName(saved.name);
   }, []);
+  // Campanha (link do Instagram/e-mail com ?c=CUPOM&origem=instagram): guardada na sessão do navegador.
+  const [campaign, setCampaign] = useState<{ code: string; headline: string; discountPct: number; endsOn: string; branchId: string | null; source: "instagram" | "email" | "link" } | null>(null);
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    let code = q.get("c");
+    let source = q.get("origem") || "link";
+    try {
+      if (code) window.sessionStorage.setItem("barberpro:campanha", JSON.stringify({ code, source }));
+      else {
+        const saved = JSON.parse(window.sessionStorage.getItem("barberpro:campanha") || "null");
+        if (saved) ({ code, source } = saved);
+      }
+    } catch { /* navegação privada: segue sem guardar */ }
+    if (!code) return;
+    const src = source === "instagram" || source === "email" ? source : "link";
+    apiFetch("/api/public/campaign", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code, source: src }) })
+      .then((r) => r.json())
+      .then((j) => { if (j.campaign) setCampaign({ ...j.campaign, source: src }); })
+      .catch(() => {});
+  }, []);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [confirmation, setConfirmation] = useState<BookingConfirmation | null>(null);
@@ -175,6 +197,14 @@ export default function PublicPortal({
   };
 
   const selectedService = visibleServices.find((s) => s.id === selectedServiceId) || null;
+  // Cupom vale na filial da campanha (ou em todas) e para datas até o fim da campanha.
+  const campaignForBranch =
+    campaign && (!campaign.branchId || campaign.branchId === effectiveBranchId) ? campaign : null;
+  const couponActive = Boolean(campaignForBranch && selectedDate <= campaignForBranch.endsOn);
+  const couponDiscount =
+    couponActive && selectedService && campaignForBranch
+      ? Math.round(selectedService.price * campaignForBranch.discountPct) / 100
+      : 0;
   const durationMinutes = selectedService?.duration_minutes || 45;
 
   // ---------- Disponibilidade ----------
@@ -345,7 +375,8 @@ export default function PublicPortal({
           serviceId: selectedService.id,
           appointmentDate: selectedDate,
           startTime: selectedTime,
-          hasReminderOptIn: reminderOptIn
+          hasReminderOptIn: reminderOptIn,
+          ...(campaignForBranch ? { campaignCode: campaignForBranch.code, trafficSource: campaignForBranch.source } : {})
         })
       });
       const data = await res.json();
@@ -368,13 +399,15 @@ export default function PublicPortal({
         protocolCode: data.protocolCode,
         serviceName: data.serviceName,
         barberName: data.barberName,
-        price: data.price,
+        price: typeof data.finalPrice === "number" ? data.finalPrice : data.price,
         durationMinutes,
         date: selectedDate,
         time: selectedTime,
         customerName: customerName.trim(),
         customerEmail: customerEmail.trim(),
-        emailSent: Boolean(data.emailResult?.sent)
+        emailSent: Boolean(data.emailResult?.sent),
+        campaignCode: data.campaignCode ?? null,
+        discount: Number(data.discount) || 0
       });
 
       const bookedEnd = computeEndTime(selectedTime, durationMinutes);
@@ -679,6 +712,21 @@ export default function PublicPortal({
             />
           ) : (
             <div className="grid lg:grid-cols-[1fr_340px] gap-8 items-start">
+              {campaignForBranch && (
+                <div
+                  role="status"
+                  className={`lg:col-span-2 ${card} border border-[var(--accent)] px-5 py-4 flex flex-wrap items-center gap-x-4 gap-y-1`}
+                >
+                  <Sparkles className="w-5 h-5 text-[var(--accent)] shrink-0" />
+                  <p className="font-semibold">{campaignForBranch.headline}</p>
+                  <p className={`text-sm ${muted}`}>
+                    {campaignForBranch.discountPct > 0
+                      ? `Cupom ${campaignForBranch.code} aplicado: ${String(campaignForBranch.discountPct).replace(".", ",")}% de desconto`
+                      : `Campanha ${campaignForBranch.code}`}
+                    {` · válido para horários até ${campaignForBranch.endsOn.split("-").reverse().slice(0, 2).join("/")}`}
+                  </p>
+                </div>
+              )}
               <form onSubmit={handleSubmit} className="space-y-6 min-w-0" noValidate>
                 {/* Passo 1 — Serviço */}
                 <StepSection
@@ -1151,10 +1199,20 @@ export default function PublicPortal({
                   </dl>
                   <div className="mt-5 pt-5 border-t border-[var(--border-color)] flex items-baseline justify-between">
                     <span className={muted}>Total</span>
-                    <span style={display} className="text-3xl font-semibold">
-                      {selectedService ? formatBRL(selectedService.price) : "—"}
+                    <span className="text-right">
+                      {couponDiscount > 0 && selectedService && (
+                        <span className={`block text-sm line-through ${muted}`}>{formatBRL(selectedService.price)}</span>
+                      )}
+                      <span style={display} className="text-3xl font-semibold">
+                        {selectedService ? formatBRL(selectedService.price - couponDiscount) : "—"}
+                      </span>
                     </span>
                   </div>
+                  {couponDiscount > 0 && campaignForBranch && (
+                    <p className="text-xs text-[var(--accent)] mt-1">
+                      Cupom {campaignForBranch.code}: −{formatBRL(couponDiscount)}
+                    </p>
+                  )}
                   <p className={`text-xs ${muted} mt-1`}>Pagamento no local: PIX, cartão ou dinheiro.</p>
                   <button
                     type="button"
@@ -1621,7 +1679,14 @@ function ConfirmationPanel({
           <Detail label="Serviço" value={confirmation.serviceName} />
           <Detail label="Profissional" value={confirmation.barberName} />
           <Detail label="Quando" value={`${formatLongDate(confirmation.date)}, às ${confirmation.time}`} />
-          <Detail label="Valor" value={formatBRL(confirmation.price)} />
+          <Detail
+            label="Valor"
+            value={
+              confirmation.campaignCode && (confirmation.discount || 0) > 0
+                ? `${formatBRL(confirmation.price)} (cupom ${confirmation.campaignCode}: −${formatBRL(confirmation.discount || 0)})`
+                : formatBRL(confirmation.price)
+            }
+          />
         </dl>
 
         <div className="mt-8 grid sm:grid-cols-3 gap-3">

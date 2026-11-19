@@ -163,6 +163,10 @@ export interface Appointment {
   customer?: Pick<Customer, "id" | "name" | "email" | "phone" | "total_cuts" | "total_no_shows">;
   collaborator?: Pick<UserProfile, "id" | "full_name" | "avatar_url" | "chair_number" | "commission_pct">;
   service?: Pick<ServiceItem, "id" | "name" | "duration_minutes">;
+  /** Campanha (cupom) pela qual o cliente agendou, e o canal: instagram, email ou link. */
+  campaign_id?: string | null;
+  traffic_source?: string | null;
+  campaign?: { code: string } | null;
 }
 
 export interface ProductSale {

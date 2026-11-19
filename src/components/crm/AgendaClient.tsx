@@ -506,6 +506,12 @@ export default function AgendaClient({ userRole, userBranchId }: AgendaClientPro
                         <Mail className="w-3 h-3" /> Recibo enviado
                       </span>
                     )}
+                    {a.campaign?.code && (
+                      <span className="text-[10px] px-2 py-0.5 rounded bg-brass/15 text-brass border border-brass/30 font-semibold">
+                        Cupom {a.campaign.code}
+                        {a.traffic_source === "instagram" ? " · Instagram" : a.traffic_source === "email" ? " · E-mail" : ""}
+                      </span>
+                    )}
                   </div>
                   <div className="text-xs text-gray-400">
                     Serviço: <strong className="text-gray-200">{a.service?.name}</strong> (
