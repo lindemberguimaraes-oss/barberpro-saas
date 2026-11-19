@@ -5,7 +5,6 @@ import React, { useEffect } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
-  Building2,
   CalendarDays,
   Crown,
   ExternalLink,
@@ -51,7 +50,6 @@ export default function CrmSidebar({ profile, shopName }: CrmSidebarProps) {
     { href: "/crm/pdv", label: "Produtos e PDV", icon: ShoppingBag },
     { href: "/crm/financeiro", label: "Caixa", icon: Wallet },
     { href: "/crm/barbearias", label: "Barbearias", icon: Store },
-    { href: "/crm/filiais", label: "Filiais", icon: Building2 },
     { href: "/crm/campanhas", label: "Campanhas", icon: Megaphone },
     { href: "/crm/cms", label: "Site e catálogo", icon: Palette },
     { href: "/crm/equipe", label: "Equipe", icon: UserCog },

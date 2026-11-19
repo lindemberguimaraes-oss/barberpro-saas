@@ -185,9 +185,9 @@ export default function FiliaisClient({ initialBranches, staffSummary }: Filiais
           <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-brass/15 border border-brass/40 text-brass text-[10px] font-bold uppercase tracking-wider mb-1">
             <Crown className="w-3 h-3" /> Exclusivo Acesso Master
           </div>
-          <h1 className="font-display text-2xl font-bold text-brass">
+          <h2 className="font-display text-2xl font-bold text-brass">
             Filiais & Unidades da Empresa
-          </h1>
+          </h2>
           <p className="text-sm text-gray-400">
             Cadastre filiais, defina os dias e horários de funcionamento de cada unidade e vincule Gerentes e Barbeiros.
           </p>
