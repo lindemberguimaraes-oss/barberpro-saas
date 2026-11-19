@@ -15,6 +15,7 @@ const branchSchema = z.object({
   opening_hours: z.string().optional(),
   business_hours: weeklyScheduleSchema.optional(),
   cnpj: z.string().nullable().optional(),
+  expense_checklist_time: z.string().regex(/^\d{2}:\d{2}(:\d{2})?$/, "Horário inválido.").optional(),
   active: z.boolean().default(true)
 });
 
@@ -77,6 +78,7 @@ export async function POST(request: NextRequest) {
       opening_hours: openingHoursSummary,
       business_hours: businessHours,
       cnpj: parsed.data.cnpj?.trim() || "",
+      ...(parsed.data.expense_checklist_time ? { expense_checklist_time: parsed.data.expense_checklist_time } : {}),
       active: parsed.data.active,
       is_matrix: false
     })

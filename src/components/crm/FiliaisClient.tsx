@@ -58,6 +58,7 @@ export default function FiliaisClient({ initialBranches, staffSummary }: Filiais
   const [openingHours, setOpeningHours] = useState("Seg, Ter, Qua, Qui, Sex, Sáb: 09:00 às 21:00");
   const [businessHours, setBusinessHours] = useState<WeeklySchedule>(DEFAULT_WEEKLY_SCHEDULE);
   const [cnpj, setCnpj] = useState("");
+  const [checklistTime, setChecklistTime] = useState("19:00");
 
   function openCreateModal() {
     setEditingBranch(null);
@@ -69,6 +70,7 @@ export default function FiliaisClient({ initialBranches, staffSummary }: Filiais
     setBusinessHours(DEFAULT_WEEKLY_SCHEDULE);
     setOpeningHours(formatWeeklyScheduleSummary(DEFAULT_WEEKLY_SCHEDULE));
     setCnpj("");
+    setChecklistTime("19:00");
     setErrorMsg(null);
     setModalOpen(true);
   }
@@ -84,6 +86,7 @@ export default function FiliaisClient({ initialBranches, staffSummary }: Filiais
     setBusinessHours(bh);
     setOpeningHours(branch.opening_hours || formatWeeklyScheduleSummary(bh));
     setCnpj(branch.cnpj || "");
+    setChecklistTime(String(branch.expense_checklist_time || "19:00").slice(0, 5));
     setErrorMsg(null);
     setModalOpen(true);
   }
@@ -118,7 +121,11 @@ export default function FiliaisClient({ initialBranches, staffSummary }: Filiais
         phone,
         opening_hours: openingHours || formatWeeklyScheduleSummary(businessHours),
         business_hours: businessHours,
-        cnpj: cnpj || null
+        cnpj: cnpj || null,
+        // Só envia quando muda: funciona mesmo antes da migração expenses_checklist.sql.
+        ...(checklistTime !== String(editingBranch?.expense_checklist_time || "19:00").slice(0, 5)
+          ? { expense_checklist_time: checklistTime }
+          : {})
       };
 
       const url = editingBranch
@@ -414,6 +421,19 @@ export default function FiliaisClient({ initialBranches, staffSummary }: Filiais
                     />
                   </div>
                 </div>
+              </div>
+
+              <div>
+                <label className="block text-gray-400 mb-1">Horário do checklist diário de despesas</label>
+                <input
+                  type="time"
+                  value={checklistTime}
+                  onChange={(e) => setChecklistTime(e.target.value || "19:00")}
+                  className="w-full sm:w-40 rounded-xl bg-ink-900 border border-line px-3 py-2 text-white"
+                />
+                <p className="text-[11px] text-gray-500 mt-1">
+                  Neste horário aparece para gerente/recepção a pergunta &quot;teve despesa hoje?&quot;, que só fecha quando respondida.
+                </p>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

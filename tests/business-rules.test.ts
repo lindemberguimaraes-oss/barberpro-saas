@@ -181,3 +181,30 @@ test("Telefone em formato único: o mesmo cliente é reconhecido de qualquer jei
   assert.equal(canonicalBrazilPhone("12345"), "12345");
   assert.equal(normalizeEmail("  Joao.Silva@Gmail.COM "), "joao.silva@gmail.com");
 });
+
+test("Despesas: vencimento das contas fixas e dia pendente do checklist diário", async () => {
+  const { dueDateFor, fixedExpenseStatus, pendingChecklistDate, refMonthOf } = await import("../src/lib/expenses.ts");
+
+  assert.equal(refMonthOf("2026-11-19"), "2026-11-01");
+  assert.equal(dueDateFor("2026-02-01", 31), "2026-02-28");
+  assert.equal(dueDateFor("2026-11-01", 5), "2026-11-05");
+  assert.equal(fixedExpenseStatus({ paid: false, today: "2026-11-19", dueDate: "2026-11-05" }), "VENCIDA");
+  assert.equal(fixedExpenseStatus({ paid: false, today: "2026-11-19", dueDate: "2026-11-19" }), "VENCE_HOJE");
+  assert.equal(fixedExpenseStatus({ paid: true, today: "2026-11-19", dueDate: "2026-11-05" }), "PAGA");
+
+  const open = () => true;
+  const base = { today: "2026-11-19", checkTime: "19:00:00", isOpenOn: open };
+  // Antes do horário e sem histórico: nada pendente
+  assert.equal(pendingChecklistDate({ ...base, nowTime: "18:59", answeredDates: new Set(), hasHistory: false }), null);
+  // Depois do horário: hoje
+  assert.equal(pendingChecklistDate({ ...base, nowTime: "19:00", answeredDates: new Set(), hasHistory: false }), "2026-11-19");
+  // Ontem sem resposta (filial já usa): cobra ontem primeiro, mesmo antes do horário
+  assert.equal(pendingChecklistDate({ ...base, nowTime: "09:00", answeredDates: new Set(), hasHistory: true }), "2026-11-18");
+  // Ontem respondido, hoje ainda não chegou a hora
+  assert.equal(pendingChecklistDate({ ...base, nowTime: "09:00", answeredDates: new Set(["2026-11-18"]), hasHistory: true }), null);
+  // Filial fechada ontem: não cobra
+  assert.equal(
+    pendingChecklistDate({ ...base, nowTime: "09:00", answeredDates: new Set(), hasHistory: true, isOpenOn: (d) => d !== "2026-11-18" }),
+    null
+  );
+});

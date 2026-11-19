@@ -16,10 +16,12 @@ import {
   ShoppingBag,
   UserCog,
   Users,
+  Receipt,
   Wallet
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { BarberProLogo } from "@/components/brand/BarberProLogo";
+import { canOpenCrmPath } from "@/lib/crm-access";
 import type { UserProfile } from "@/types/database";
 
 interface CrmSidebarProps {
@@ -30,7 +32,8 @@ interface CrmSidebarProps {
 const ROLE_DISPLAY: Record<string, string> = {
   MASTER: "Proprietário (Master)",
   ADMIN: "Gerente",
-  COLABORADOR: "Barbeiro"
+  COLABORADOR: "Barbeiro",
+  RECEPCIONISTA: "Recepcionista"
 };
 
 export default function CrmSidebar({ profile, shopName }: CrmSidebarProps) {
@@ -40,19 +43,16 @@ export default function CrmSidebar({ profile, shopName }: CrmSidebarProps) {
   const isMasterUser = profile.role === "MASTER";
 
   const navItems = [
-    { href: "/crm/dashboard", label: "Visão geral", icon: Gauge, access: "ALL" },
-    { href: "/crm/agenda", label: "Agenda", icon: CalendarDays, access: "ALL" },
-    { href: "/crm/clientes", label: "Clientes", icon: Users, access: "ALL" },
-    { href: "/crm/pdv", label: "Produtos e PDV", icon: ShoppingBag, access: "ALL" },
-    { href: "/crm/financeiro", label: "Caixa e comissões", icon: Wallet, access: "ALL" },
-    { href: "/crm/filiais", label: "Filiais", icon: Building2, access: "MASTER" },
-    { href: "/crm/cms", label: "Site e catálogo", icon: Palette, access: "ADMIN" },
-    { href: "/crm/equipe", label: "Equipe", icon: UserCog, access: "ADMIN" }
-  ].filter((item) => {
-    if (item.access === "MASTER") return isMasterUser;
-    if (item.access === "ADMIN") return isManagerOrMaster;
-    return true;
-  });
+    { href: "/crm/dashboard", label: "Visão geral", icon: Gauge },
+    { href: "/crm/agenda", label: "Agenda", icon: CalendarDays },
+    { href: "/crm/clientes", label: "Clientes", icon: Users },
+    { href: "/crm/pdv", label: "Produtos e PDV", icon: ShoppingBag },
+    { href: "/crm/despesas", label: "Despesas", icon: Receipt },
+    { href: "/crm/financeiro", label: "Caixa e comissões", icon: Wallet },
+    { href: "/crm/filiais", label: "Filiais", icon: Building2 },
+    { href: "/crm/cms", label: "Site e catálogo", icon: Palette },
+    { href: "/crm/equipe", label: "Equipe", icon: UserCog }
+  ].filter((item) => canOpenCrmPath(profile.role, item.href));
 
   useEffect(() => {
     const key = `crm_session_tracked_${profile.id}`;

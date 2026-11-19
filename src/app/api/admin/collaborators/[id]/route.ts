@@ -8,7 +8,7 @@ import { weeklyScheduleSchema } from "@/lib/schedule-schema";
 
 const patchCollaboratorSchema = z.object({
   full_name: z.string().min(2).optional(),
-  role: z.enum(["ADMIN", "COLABORADOR"]).optional(),
+  role: z.enum(["ADMIN", "COLABORADOR", "RECEPCIONISTA"]).optional(),
   active: z.boolean().optional(),
   can_view_all_schedules: z.boolean().optional(),
   commission_pct: z.number().min(0).max(100).optional(),
@@ -65,7 +65,7 @@ export async function PATCH(
   const db = process.env.SUPABASE_SERVICE_ROLE_KEY ? getSupabaseAdmin() : supabase;
   const { data, error } = await db
     .from("users_profiles")
-    .update(parsed.data)
+    .update(parsed.data.role === "RECEPCIONISTA" ? { ...parsed.data, can_view_all_schedules: true } : parsed.data)
     .eq("id", id)
     .select("*")
     .single();

@@ -15,6 +15,7 @@ const patchBranchSchema = z.object({
   opening_hours: z.string().min(2).optional(),
   business_hours: weeklyScheduleSchema.optional(),
   cnpj: z.string().nullable().optional(),
+  expense_checklist_time: z.string().regex(/^\d{2}:\d{2}(:\d{2})?$/, "Horário inválido.").optional(),
   active: z.boolean().optional()
 });
 

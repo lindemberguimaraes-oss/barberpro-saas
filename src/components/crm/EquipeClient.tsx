@@ -115,16 +115,18 @@ export default function EquipeClient({
   const [avatarUrl, setAvatarUrl] = useState("");
   const [workSchedule, setWorkSchedule] = useState<WeeklySchedule | null>(null);
 
-  function openCreateModal(presetRole: "ADMIN" | "COLABORADOR" = "COLABORADOR") {
+  function openCreateModal(presetRole: "ADMIN" | "COLABORADOR" | "RECEPCIONISTA" = "COLABORADOR") {
     setEditingMember(null);
     setFullName("");
     setEmail("");
     setPassword("");
     setRole(presetRole);
     setBranchId(isMasterUser ? defaultBranchId : currentUserBranchId || defaultBranchId);
-    setCanViewAll(presetRole === "ADMIN");
-    setCommissionPct(50);
-    setSpecialty(presetRole === "ADMIN" ? "Gerência & Atendimento" : "Corte & Barba");
+    setCanViewAll(presetRole === "ADMIN" || presetRole === "RECEPCIONISTA");
+    setCommissionPct(presetRole === "RECEPCIONISTA" ? 0 : 50);
+    setSpecialty(
+      presetRole === "ADMIN" ? "Gerência & Atendimento" : presetRole === "RECEPCIONISTA" ? "Recepção & Caixa" : "Corte & Barba"
+    );
     setChairNumber(1);
     setAvatarUrl("");
     setWorkSchedule(null);
@@ -163,7 +165,7 @@ export default function EquipeClient({
             ...(isMasterUser && editingMember.role !== "MASTER"
               ? { role: role === "MASTER" ? "ADMIN" : role, branch_id: branchId || null }
               : {}),
-            can_view_all_schedules: canViewAll || role === "ADMIN",
+            can_view_all_schedules: canViewAll || role === "ADMIN" || role === "RECEPCIONISTA",
             commission_pct: Number(commissionPct),
             specialty,
             chair_number: Number(chairNumber),
@@ -188,7 +190,7 @@ export default function EquipeClient({
           full_name: fullName,
           email,
           password,
-          role: isMasterUser ? role : "COLABORADOR",
+          role: isMasterUser ? role : role === "RECEPCIONISTA" ? "RECEPCIONISTA" : "COLABORADOR",
           branch_id: branchId || null,
           can_view_all_schedules: canViewAll || role === "ADMIN",
           commission_pct: Number(commissionPct),
@@ -295,6 +297,13 @@ export default function EquipeClient({
             )}
             <button
               type="button"
+              onClick={() => openCreateModal("RECEPCIONISTA")}
+              className="px-3.5 py-2.5 rounded-xl border border-line text-gray-200 hover:border-brass font-bold text-xs uppercase flex items-center gap-2 transition"
+            >
+              <UserPlus className="w-4 h-4" /> Nova Recepcionista
+            </button>
+            <button
+              type="button"
               onClick={() => openCreateModal("COLABORADOR")}
               className="px-4 py-2.5 rounded-xl bg-brass text-ink-950 font-bold text-xs uppercase flex items-center gap-2"
             >
@@ -353,7 +362,7 @@ export default function EquipeClient({
             const DeviceIcon = isMobileDevice(c.last_device) ? Smartphone : Monitor;
             const branchObj = initialBranches.find((b) => b.id === c.branch_id);
             const canModifyMember =
-              c.role !== "MASTER" && (isMasterUser || c.role === "COLABORADOR");
+              c.role !== "MASTER" && (isMasterUser || c.role === "COLABORADOR" || c.role === "RECEPCIONISTA");
 
             return (
               <div
@@ -379,6 +388,8 @@ export default function EquipeClient({
                               ? "bg-brass/25 text-brass border border-brass/40"
                               : c.role === "ADMIN"
                               ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"
+                              : c.role === "RECEPCIONISTA"
+                              ? "bg-violet-500/20 text-violet-300"
                               : "bg-sky-500/20 text-sky-400"
                           }`}
                         >
@@ -387,7 +398,9 @@ export default function EquipeClient({
                             ? "MASTER"
                             : c.role === "ADMIN"
                             ? "GERENTE (ADMIN)"
-                            : "COLABORADOR"}
+                            : c.role === "RECEPCIONISTA"
+                            ? "RECEPCIONISTA"
+                            : "BARBEIRO"}
                         </span>
                       </div>
                       <div className="text-xs text-gray-400 truncate">{c.email}</div>
@@ -599,7 +612,9 @@ export default function EquipeClient({
                   ? `Editar Acesso: ${editingMember.full_name}`
                   : role === "ADMIN"
                   ? "Cadastrar Gerente (Admin)"
-                  : "Cadastrar Colaborador (Login)"}
+                  : role === "RECEPCIONISTA"
+                  ? "Cadastrar Recepcionista"
+                  : "Cadastrar Barbeiro (Login)"}
               </h3>
               <button type="button" onClick={() => setModalOpen(false)}>
                 <X className="w-5 h-5 text-gray-400" />
@@ -652,11 +667,12 @@ export default function EquipeClient({
                   <label className="block text-gray-400 mb-1">Papel / Nível de Acesso *</label>
                   <select
                     value={role}
-                    disabled={!isMasterUser}
+                    disabled={!isMasterUser && Boolean(editingMember)}
                     onChange={(e) => setRole(e.target.value as UserRole)}
                     className="w-full rounded-xl bg-ink-900 border border-line px-3 py-2 text-white disabled:opacity-60"
                   >
-                    <option value="COLABORADOR">COLABORADOR (Barbeiro / Recepção)</option>
+                    <option value="COLABORADOR">BARBEIRO — atende clientes</option>
+                    <option value="RECEPCIONISTA">RECEPCIONISTA — agenda, clientes, PDV e despesas</option>
                     {isMasterUser && (
                       <option value="ADMIN">GERENTE — Acesso Admin da Filial</option>
                     )}
@@ -763,7 +779,9 @@ export default function EquipeClient({
                     ? "Salvar Alterações"
                     : role === "ADMIN"
                     ? "Criar Gerente (Admin)"
-                    : "Criar Colaborador"}
+                    : role === "RECEPCIONISTA"
+                    ? "Criar Recepcionista"
+                    : "Criar Barbeiro"}
                 </button>
               </div>
             </form>

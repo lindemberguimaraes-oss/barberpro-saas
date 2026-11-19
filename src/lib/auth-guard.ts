@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { canProfileAccessBranch, isAdminOrMasterRole, isMasterRole } from "@/lib/branch-access";
+import { canProfileAccessBranch, isAdminOrMasterRole, isFrontDeskRole, isMasterRole } from "@/lib/branch-access";
 import { createClient } from "@/lib/supabase/server";
 import type { UserProfile, UserRole } from "@/types/database";
 
@@ -42,6 +42,22 @@ export async function requireStaff(): Promise<AuthCheckResult> {
     };
   }
   return { ok: true, profile };
+}
+
+/** Dono, gerente ou recepcionista (operação do caixa do dia). */
+export async function requireFrontDesk(): Promise<AuthCheckResult> {
+  const staffCheck = await requireStaff();
+  if (!staffCheck.ok) return staffCheck;
+  if (!isFrontDeskRole(staffCheck.profile.role)) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        { error: "Acesso restrito a Gerente, Recepcionista ou Master." },
+        { status: 403 }
+      )
+    };
+  }
+  return staffCheck;
 }
 
 export async function requireAdmin(): Promise<AuthCheckResult> {

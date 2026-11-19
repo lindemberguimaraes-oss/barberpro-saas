@@ -10,7 +10,7 @@ const createCollaboratorSchema = z.object({
   full_name: z.string().min(2),
   email: z.string().email(),
   password: z.string().min(6, "Senha deve ter no mínimo 6 caracteres."),
-  role: z.enum(["ADMIN", "COLABORADOR"]).default("COLABORADOR"),
+  role: z.enum(["ADMIN", "COLABORADOR", "RECEPCIONISTA"]).default("COLABORADOR"),
   can_view_all_schedules: z.boolean().default(false),
   commission_pct: z.number().min(0).max(100).default(50),
   specialty: z.string().optional(),
@@ -93,7 +93,8 @@ export async function POST(request: NextRequest) {
           email: parsed.data.email,
           role: parsed.data.role,
           active: true,
-          can_view_all_schedules: parsed.data.can_view_all_schedules || parsed.data.role === "ADMIN",
+          can_view_all_schedules:
+            parsed.data.can_view_all_schedules || parsed.data.role === "ADMIN" || parsed.data.role === "RECEPCIONISTA",
           commission_pct: parsed.data.commission_pct,
           specialty: parsed.data.specialty || "Corte & Barba",
           chair_number: parsed.data.chair_number,
@@ -115,7 +116,8 @@ export async function POST(request: NextRequest) {
         p_email: parsed.data.email,
         p_password: parsed.data.password,
         p_role: parsed.data.role,
-        p_can_view_all_schedules: parsed.data.can_view_all_schedules,
+        p_can_view_all_schedules:
+          parsed.data.can_view_all_schedules || parsed.data.role === "ADMIN" || parsed.data.role === "RECEPCIONISTA",
         p_commission_pct: parsed.data.commission_pct,
         p_specialty: parsed.data.specialty || "Corte & Barba",
         p_chair_number: parsed.data.chair_number,

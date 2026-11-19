@@ -4,6 +4,11 @@ export function isMasterRole(role: UserRole | string | undefined | null): boolea
   return role === "MASTER";
 }
 
+/** Quem cuida do caixa do dia: dono, gerente ou recepcionista. */
+export function isFrontDeskRole(role: UserRole | string | undefined | null): boolean {
+  return role === "MASTER" || role === "ADMIN" || role === "RECEPCIONISTA";
+}
+
 export function isAdminOrMasterRole(role: UserRole | string | undefined | null): boolean {
   return role === "MASTER" || role === "ADMIN";
 }

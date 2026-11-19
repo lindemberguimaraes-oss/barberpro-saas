@@ -1,4 +1,4 @@
-export type UserRole = "MASTER" | "ADMIN" | "COLABORADOR";
+export type UserRole = "MASTER" | "ADMIN" | "COLABORADOR" | "RECEPCIONISTA";
 export type ThemePreset =
   | "classic_gold"
   | "urban_dark"
@@ -60,6 +60,8 @@ export interface Branch {
   cnpj?: string | null;
   active: boolean;
   is_matrix: boolean;
+  /** Horário (HH:MM:SS) em que o checklist diário de despesas aparece. */
+  expense_checklist_time?: string | null;
   created_at: string;
 }
 
@@ -78,6 +80,8 @@ export interface UserProfile {
   work_schedule?: WeeklySchedule | null;
   last_login_at?: string | null;
   last_device?: string | null;
+  /** false = não aparece como profissional no site público. */
+  takes_appointments?: boolean;
   created_at: string;
 }
 

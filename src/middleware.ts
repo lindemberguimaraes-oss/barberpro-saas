@@ -1,8 +1,6 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-
-const ADMIN_ONLY_CRM_PATHS = ["/crm/cms", "/crm/equipe"];
-const MASTER_ONLY_CRM_PATHS = ["/crm/filiais"];
+import { crmForbiddenRedirect } from "@/lib/crm-access";
 
 /**
  * Origens autorizadas a chamar a API pelo navegador (front estático no Firebase Hosting).
@@ -85,14 +83,9 @@ export async function middleware(request: NextRequest) {
       return NextResponse.redirect(new URL("/login?error=inactive", request.url));
     }
 
-    const isMasterOnly = MASTER_ONLY_CRM_PATHS.some((p) => pathname.startsWith(p));
-    if (isMasterOnly && profile.role !== "MASTER") {
-      return NextResponse.redirect(new URL("/crm/dashboard?error=forbidden", request.url));
-    }
-
-    const isAdminOnly = ADMIN_ONLY_CRM_PATHS.some((p) => pathname.startsWith(p));
-    if (isAdminOnly && profile.role !== "ADMIN" && profile.role !== "MASTER") {
-      return NextResponse.redirect(new URL("/crm/agenda?error=forbidden", request.url));
+    const forbidden = crmForbiddenRedirect(profile.role, pathname);
+    if (forbidden) {
+      return NextResponse.redirect(new URL(forbidden, request.url));
     }
   }
 

@@ -10,6 +10,8 @@ import {
   type CrmSession
 } from "@/components/crm/CrmSession";
 import { apiFetch } from "@/lib/api-client";
+import { crmForbiddenRedirect } from "@/lib/crm-access";
+import DailyExpenseGate from "@/components/crm/DailyExpenseGate";
 
 const ADMIN_ONLY_CRM_PATHS = ["/crm/cms", "/crm/equipe"];
 const MASTER_ONLY_CRM_PATHS = ["/crm/filiais"];
@@ -50,13 +52,7 @@ export default function CrmLayout({ children }: { children: React.ReactNode }) {
   // Mesmas regras de acesso que o middleware aplicava no servidor.
   // (A API continua validando o papel em todas as rotas.)
   const role = session?.profile.role;
-  const forbiddenRedirect = !role
-    ? null
-    : MASTER_ONLY_CRM_PATHS.some((p) => pathname.startsWith(p)) && role !== "MASTER"
-      ? "/crm/dashboard?error=forbidden"
-      : ADMIN_ONLY_CRM_PATHS.some((p) => pathname.startsWith(p)) && role !== "ADMIN" && role !== "MASTER"
-        ? "/crm/agenda?error=forbidden"
-        : null;
+  const forbiddenRedirect = role ? crmForbiddenRedirect(role, pathname) : null;
 
   useEffect(() => {
     if (forbiddenRedirect) router.replace(forbiddenRedirect);
