@@ -464,7 +464,9 @@ export default function PublicPortal({
 
   const mapsHref = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(settings.address)}`;
   const igHandle = (settings.instagram || "").replace("@", "").trim();
-  const shopWhatsApp = whatsappUrl(
+  // WhatsApp só aparece se a barbearia ligar no CMS (sem atendimento humano, fica desligado).
+  const whatsappOn = settings.whatsapp_enabled === true;
+  const shopWhatsApp = whatsappOn && whatsappUrl(
     settings.whatsapp,
     `Olá! Vim pelo site da ${settings.name} e gostaria de uma informação.`
   );
@@ -731,7 +733,11 @@ export default function PublicPortal({
                   {visibleServices.length === 0 ? (
                     <EmptyState
                       title="Catálogo em atualização"
-                      text="Os serviços desta unidade ainda não foram publicados. Fale com a gente pelo WhatsApp para agendar."
+                      text={
+                        shopWhatsApp
+                          ? "Os serviços desta unidade ainda não foram publicados. Fale com a gente pelo WhatsApp para agendar."
+                          : "Os serviços desta unidade ainda não foram publicados. Volte em breve para agendar."
+                      }
                       action={
                         shopWhatsApp ? (
                           <a href={shopWhatsApp} target="_blank" rel="noreferrer" className={`${primaryBtn} px-4 py-2.5 text-sm inline-flex items-center gap-2`}>
@@ -1586,7 +1592,7 @@ function ConfirmationPanel({
     location: settings.address,
     details: `Protocolo ${confirmation.protocolCode} com ${confirmation.barberName}. Para cancelar, use o protocolo no site.`
   };
-  const wa = whatsappUrl(
+  const wa = settings.whatsapp_enabled === true && whatsappUrl(
     settings.whatsapp,
     `Olá! Acabei de agendar ${confirmation.serviceName} para ${formatLongDate(confirmation.date)} às ${confirmation.time} (protocolo ${confirmation.protocolCode}).`
   );

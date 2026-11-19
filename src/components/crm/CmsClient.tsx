@@ -167,6 +167,7 @@ export default function CmsClient({
           address: settings.address,
           phone: settings.phone,
           whatsapp: settings.whatsapp || "",
+          whatsapp_enabled: settings.whatsapp_enabled === true,
           instagram: settings.instagram || "",
           opening_hours: settings.opening_hours,
           cnpj: settings.cnpj || "",
@@ -438,6 +439,29 @@ export default function CmsClient({
               onChange={(e) => setSettings({ ...settings, phone: e.target.value })}
               className="w-full rounded-xl bg-ink-900 border border-line px-3 py-2 text-white"
             />
+          </div>
+          <div>
+            <label className="block text-gray-400 font-semibold mb-1">WhatsApp da barbearia</label>
+            <input
+              value={settings.whatsapp || ""}
+              onChange={(e) => setSettings({ ...settings, whatsapp: e.target.value })}
+              placeholder="(85) 99999-9999"
+              className="w-full rounded-xl bg-ink-900 border border-line px-3 py-2 text-white"
+            />
+            <label className="mt-2 flex items-start gap-2 text-gray-300 cursor-pointer">
+              <input
+                type="checkbox"
+                className="mt-1"
+                checked={settings.whatsapp_enabled === true}
+                onChange={(e) => setSettings({ ...settings, whatsapp_enabled: e.target.checked })}
+              />
+              <span>
+                Mostrar botões de WhatsApp no site
+                <span className="block text-xs text-gray-500">
+                  Desligado: o site não oferece contato por WhatsApp (o número fica guardado para quando quiser ligar).
+                </span>
+              </span>
+            </label>
           </div>
           <div>
             <label className="block text-gray-400 font-semibold mb-1">Instagram</label>

@@ -11,6 +11,7 @@ const settingsSchema = z.object({
   address: z.string().min(2),
   phone: z.string().min(4),
   whatsapp: z.string().optional().default(""),
+  whatsapp_enabled: z.boolean().optional(),
   instagram: z.string().optional().default(""),
   opening_hours: z.string().min(2),
   cnpj: z.string().nullable().optional(),

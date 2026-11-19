@@ -24,6 +24,8 @@ export interface BarbershopSettings {
   address: string;
   phone: string;
   whatsapp: string;
+  /** Mostra os botões "Falar no WhatsApp" no site. Desligado (padrão) = sem contato por WhatsApp. */
+  whatsapp_enabled?: boolean;
   instagram: string;
   opening_hours: string;
   cnpj?: string | null;
