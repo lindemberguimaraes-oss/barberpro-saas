@@ -1,0 +1,10 @@
+[Unit]
+Description=BarberPro - publica a URL do tunel Cloudflare no Supabase Storage
+After=docker.service
+Wants=docker.service
+
+[Service]
+Type=oneshot
+User=ubuntu
+Environment=PROJECT_DIR=/home/ubuntu/barbershop-saas
+ExecStart=/bin/bash /home/ubuntu/barbershop-saas/scripts/publish-tunnel-url.sh

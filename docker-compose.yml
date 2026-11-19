@@ -1,0 +1,42 @@
+services:
+  barbershop-saas:
+    build:
+      context: .
+      args:
+        NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL}
+        NEXT_PUBLIC_SUPABASE_ANON_KEY: ${NEXT_PUBLIC_SUPABASE_ANON_KEY}
+        NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL}
+    container_name: barbershop-saas
+    restart: unless-stopped
+    env_file:
+      - .env
+    expose:
+      - "3000"
+    ports:
+      - "8080:3000"
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: barbershop-caddy
+    restart: unless-stopped
+    depends_on:
+      - barbershop-saas
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: barbershop-tunnel
+    restart: unless-stopped
+    depends_on:
+      - barbershop-saas
+    command: tunnel --no-autoupdate --url http://barbershop-saas:3000
+
+volumes:
+  caddy_data:
+  caddy_config:

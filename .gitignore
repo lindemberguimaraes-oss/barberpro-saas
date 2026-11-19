@@ -1,0 +1,21 @@
+# Dependências e build
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+
+# Variáveis de ambiente (contêm a SUPABASE_SERVICE_ROLE_KEY — nunca versionar)
+.env
+.env*.local
+!.env.example
+
+# Logs e SO
+npm-debug.log*
+.DS_Store
+Thumbs.db
+
+# Build estático (Firebase)
+out/
+.firebase/
+.static-build-stash/

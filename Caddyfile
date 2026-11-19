@@ -1,0 +1,7 @@
+barberpro.160.34.221.72.sslip.io {
+    reverse_proxy barbershop-saas:3000
+}
+
+:80 {
+    reverse_proxy barbershop-saas:3000
+}

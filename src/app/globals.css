@@ -1,0 +1,96 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/*
+ * BarberPro — sistema de marca
+ * Grafite profundo + latão (brass) + osso. Valores em RGB para permitir opacidade no Tailwind
+ * (ex.: bg-brass/20). O CRM usa estas cores; o portal público usa a paleta do tema do CMS.
+ */
+:root {
+  --ink-950: 11 13 16;    /* #0B0D10 fundo */
+  --ink-900: 16 19 24;    /* #101318 */
+  --ink-850: 20 23 29;    /* #14171D superfície */
+  --ink-800: 26 30 37;    /* #1A1E25 card */
+  --ink-700: 36 41 50;    /* #242932 card elevado / hover */
+  --line: 43 48 57;       /* #2B3039 bordas */
+  --brass: 201 164 106;   /* #C9A46A acento */
+  --brass-light: 221 191 140; /* #DDBF8C */
+  --bone: 243 238 230;    /* #F3EEE6 texto forte */
+
+  /* Compatibilidade com componentes antigos */
+  --bg-primary: #0b0d10;
+  --bg-secondary: #14171d;
+  --bg-card: #1a1e25;
+  --border-color: #2b3039;
+  --text-primary: #f3eee6;
+  --text-secondary: #a19d96;
+  --accent: #c9a46a;
+  --accent-text: #0b0d10;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  font-feature-settings: "cv11", "ss01";
+}
+
+::selection {
+  background: rgb(var(--brass) / 0.35);
+  color: rgb(var(--bone));
+}
+
+/* Foco visível consistente e acessível em toda a aplicação */
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--accent, #c9a46a);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@layer components {
+  .bp-eyebrow {
+    @apply text-[11px] font-semibold uppercase tracking-[0.22em];
+  }
+}
+
+/* Só movimento (sem opacidade 0): o conteúdo nunca fica invisível se a animação não rodar. */
+@keyframes bp-rise {
+  from {
+    transform: translateY(10px);
+  }
+  to {
+    transform: none;
+  }
+}
+
+.bp-rise {
+  animation: bp-rise 0.45s ease-out both;
+}
+
+/* Rolagem horizontal sem barra visível (menus em chips no mobile) */
+.bp-no-scrollbar {
+  scrollbar-width: none;
+}
+.bp-no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Barras de rolagem discretas no tema escuro */
+* {
+  scrollbar-color: rgb(var(--line)) transparent;
+}

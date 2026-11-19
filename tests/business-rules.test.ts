@@ -1,0 +1,170 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  addDaysToDate,
+  computeEndTime,
+  generateWorkingSlotsForDate,
+  getRelevantSlotsForDate,
+  getSaoPauloNow,
+  hasTimeOverlap,
+  isDateBeyondBookingWindow,
+  isSlotInPast
+} from "../src/lib/time-slots.ts";
+import {
+  calculateCommissionAmount,
+  calculateNetAppointmentTotal,
+  summarizeFinancePeriod
+} from "../src/lib/finance.ts";
+import { slugifyBranchName } from "../src/lib/slug.ts";
+import { parseDeviceLabel } from "../src/lib/audit.ts";
+import { predictNoShowRisk } from "../src/lib/ai-noshow.ts";
+
+test("hasTimeOverlap detects collisions and permits back-to-back boundaries", () => {
+  assert.equal(hasTimeOverlap("10:00", "10:45", "10:30", "11:15"), true);
+  assert.equal(hasTimeOverlap("10:00", "10:45", "09:30", "10:15"), true);
+  assert.equal(hasTimeOverlap("10:00", "10:45", "10:45", "11:30"), false);
+  assert.equal(computeEndTime("20:30", 45), "21:15");
+});
+
+test("generateWorkingSlotsForDate respects branch hours, barber schedule and lunch breaks", () => {
+  const branchHours = {
+    "0": { enabled: false, start: "09:00", end: "14:00", break_start: null, break_end: null },
+    "2": { enabled: true, start: "09:00", end: "20:00", break_start: "12:30", break_end: "13:30" }
+  };
+  const barberSchedule = {
+    "0": { enabled: true, start: "09:00", end: "13:00", break_start: null, break_end: null },
+    "2": { enabled: true, start: "10:00", end: "18:00", break_start: null, break_end: null }
+  };
+
+  // Sunday 2026-11-22: branch is closed -> 0 slots regardless of barber
+  const sun = generateWorkingSlotsForDate("2026-11-22", barberSchedule, branchHours);
+  assert.equal(sun.slots.length, 0);
+  assert.match(sun.closedReason || "", /fechada/i);
+
+  // Tuesday 2026-11-17: intersects branch (09-20) and barber (10-18) -> 10:00..17:30 excluding 12:30 and 13:00
+  const tue = generateWorkingSlotsForDate("2026-11-17", barberSchedule, branchHours);
+  assert.equal(tue.slots[0], "10:00");
+  assert.equal(tue.slots[tue.slots.length - 1], "17:30");
+  assert.equal(tue.slots.includes("12:30"), false);
+  assert.equal(tue.slots.includes("13:00"), false);
+  assert.equal(tue.slots.includes("12:00"), true);
+  assert.equal(tue.slots.includes("13:30"), true);
+});
+
+test("São Paulo date window enforces D+0..D+5 and rejects past dates", () => {
+  const today = getSaoPauloNow().date;
+  const yesterday = addDaysToDate(today, -1);
+  const d5 = addDaysToDate(today, 5);
+  const d6 = addDaysToDate(today, 6);
+
+  assert.equal(isSlotInPast(yesterday, "23:59"), true);
+  assert.equal(isDateBeyondBookingWindow(d5), false);
+  assert.equal(isDateBeyondBookingWindow(d6), true);
+  assert.deepEqual(getRelevantSlotsForDate(d6), []);
+  assert.equal(getRelevantSlotsForDate(d5).length > 0, true);
+});
+
+test("Finance calculations handle discounts, commission snapshots and net cash balance", () => {
+  assert.equal(calculateNetAppointmentTotal(45, 5), 40);
+  assert.equal(calculateNetAppointmentTotal(45, 100), 0); // discount cannot go negative
+  assert.equal(calculateCommissionAmount(49.9, 33.33), 16.63);
+
+  const summary = summarizeFinancePeriod({
+    collaborators: [
+      { id: "b1", full_name: "Lucas", commission_pct: 50 },
+      { id: "b2", full_name: "Pedro", commission_pct: 40 }
+    ],
+    appointments: [
+      {
+        collaborator_id: "b1",
+        status: "CONCLUIDO",
+        price_snapshot: 100,
+        discount_amount: 10,
+        commission_pct_snapshot: 50,
+        commission_amount: 45,
+        payment_method: "PIX"
+      },
+      {
+        collaborator_id: "b2",
+        status: "CONCLUIDO",
+        price_snapshot: 50,
+        discount_amount: 0,
+        commission_pct_snapshot: null,
+        commission_amount: null,
+        payment_method: "DINHEIRO"
+      },
+      {
+        collaborator_id: "b1",
+        status: "CANCELADO",
+        price_snapshot: 80,
+        discount_amount: 0,
+        commission_pct_snapshot: null,
+        commission_amount: null,
+        payment_method: null
+      }
+    ],
+    sales: [{ total_price: 45, payment_method: "PIX" }],
+    movements: [
+      { movement_type: "ENTRADA", amount: 50, payment_method: "DINHEIRO" },
+      { movement_type: "DESPESA", amount: 30, payment_method: "DINHEIRO" },
+      { movement_type: "SANGRIA", amount: 20, payment_method: "DINHEIRO" },
+      { movement_type: "ESTORNO", amount: 15, payment_method: "PIX" }
+    ]
+  });
+
+  assert.equal(summary.completedCount, 2);
+  assert.equal(summary.serviceGrossRevenue, 150);
+  assert.equal(summary.serviceDiscounts, 10);
+  assert.equal(summary.serviceNetRevenue, 140);
+  assert.equal(summary.productRevenue, 45);
+  assert.equal(summary.commissionsTotal, 65); // 45 (b1) + 20 (40% of 50 for b2)
+  assert.equal(summary.netCashBalance, 105); // 140 + 45 + 50 - 65 - 30 - 20 - 15
+  assert.equal(summary.paymentMethodTotals.PIX, 135); // 90 + 45
+  assert.equal(summary.paymentMethodTotals.DINHEIRO, 50);
+});
+
+test("Branch slugs, device parsing and No-Show prediction work deterministically", () => {
+  assert.equal(slugifyBranchName("São João — Unidade Centro!"), "sao-joao-unidade-centro");
+  assert.equal(
+    parseDeviceLabel("Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/128.0.0.0"),
+    "Windows • Chrome"
+  );
+  assert.equal(
+    parseDeviceLabel("Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) Safari/604.1"),
+    "iPhone (iOS) • Safari"
+  );
+
+  const lowRisk = predictNoShowRisk({
+    totalCuts: 10,
+    totalNoShows: 0,
+    appointmentDate: getSaoPauloNow().date,
+    startTime: "18:00",
+    origin: "MANUAL_CRM",
+    hasReminderOptIn: true
+  });
+  const highRisk = predictNoShowRisk({
+    totalCuts: 0,
+    totalNoShows: 3,
+    appointmentDate: addDaysToDate(getSaoPauloNow().date, 5),
+    startTime: "10:00",
+    origin: "ONLINE",
+    hasReminderOptIn: false
+  });
+  assert.ok(lowRisk.score < highRisk.score);
+  assert.equal(highRisk.level, "ALTO");
+});
+
+test("summarizeFinancePeriod handles empty period and negative discount guards safely", () => {
+  const emptySummary = summarizeFinancePeriod({
+    appointments: [],
+    sales: [],
+    movements: [],
+    collaborators: []
+  });
+  assert.equal(emptySummary.completedCount, 0);
+  assert.equal(emptySummary.netCashBalance, 0);
+  assert.deepEqual(emptySummary.barberBreakdown, []);
+
+  assert.equal(calculateNetAppointmentTotal(50, -10), 50);
+  assert.equal(calculateCommissionAmount(100, 150), 100);
+});

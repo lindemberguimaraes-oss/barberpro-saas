@@ -1,0 +1,5 @@
+# Finais de linha LF no repositório (scripts .sh rodam na VPS Linux)
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.ico binary
