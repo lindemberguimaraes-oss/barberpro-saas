@@ -261,9 +261,9 @@ export default function FinanceiroClient({
 
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="font-display text-2xl font-bold text-brass">
-            {isManager ? "Caixa, Despesas & Comissões" : `Minhas Comissões & Produção — ${userName}`}
-          </h1>
+          <h2 className="font-display text-xl font-semibold">
+            {isManager ? "Movimento do caixa e comissões" : `Minha produção e comissões — ${userName}`}
+          </h2>
           <p className="text-sm text-gray-400">
             {isManager
               ? "Separação entre faturamento bruto, descontos, comissões da equipe, despesas e saldo líquido de caixa."

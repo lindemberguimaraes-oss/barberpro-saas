@@ -158,7 +158,7 @@ export default function ExpensesClient() {
     <div className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-display text-3xl font-semibold tracking-tight">Despesas</h1>
+          <h2 className="font-display text-xl font-semibold">Despesas</h2>
           <p className="text-sm text-gray-400 mt-1">
             Contas fixas do mês, compras do dia a dia e o checklist diário (aviso às {data.checklistTime}).
           </p>

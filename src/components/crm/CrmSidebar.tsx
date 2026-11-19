@@ -16,7 +16,6 @@ import {
   ShoppingBag,
   UserCog,
   Users,
-  Receipt,
   Wallet
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
@@ -47,8 +46,7 @@ export default function CrmSidebar({ profile, shopName }: CrmSidebarProps) {
     { href: "/crm/agenda", label: "Agenda", icon: CalendarDays },
     { href: "/crm/clientes", label: "Clientes", icon: Users },
     { href: "/crm/pdv", label: "Produtos e PDV", icon: ShoppingBag },
-    { href: "/crm/despesas", label: "Despesas", icon: Receipt },
-    { href: "/crm/financeiro", label: "Caixa e comissões", icon: Wallet },
+    { href: "/crm/financeiro", label: "Caixa", icon: Wallet },
     { href: "/crm/filiais", label: "Filiais", icon: Building2 },
     { href: "/crm/cms", label: "Site e catálogo", icon: Palette },
     { href: "/crm/equipe", label: "Equipe", icon: UserCog }
