@@ -10,6 +10,7 @@ import {
   Crown,
   ExternalLink,
   Gauge,
+  Inbox,
   LogOut,
   Megaphone,
   Palette,
@@ -51,7 +52,8 @@ export default function CrmSidebar({ profile, shopName }: CrmSidebarProps) {
     { href: "/crm/filiais", label: "Filiais", icon: Building2 },
     { href: "/crm/campanhas", label: "Campanhas", icon: Megaphone },
     { href: "/crm/cms", label: "Site e catálogo", icon: Palette },
-    { href: "/crm/equipe", label: "Equipe", icon: UserCog }
+    { href: "/crm/equipe", label: "Equipe", icon: UserCog },
+    { href: "/crm/interessados", label: "Interessados", icon: Inbox }
   ].filter((item) => canOpenCrmPath(profile.role, item.href));
 
   useEffect(() => {

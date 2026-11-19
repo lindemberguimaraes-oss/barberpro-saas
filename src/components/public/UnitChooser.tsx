@@ -93,6 +93,9 @@ export default function UnitChooser({ settings, units }: { settings: BarbershopS
           <a href="/login" className="hover:text-white/70">
             Área da equipe
           </a>
+          <a href="/" className="hover:text-white/70">
+            Feito com BarberPro
+          </a>
         </footer>
       </div>
     </main>

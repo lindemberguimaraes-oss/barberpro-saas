@@ -330,3 +330,47 @@ export async function sendCampaignEmail(input: SendCampaignEmailInput) {
     html
   });
 }
+
+export interface LeadNotificationInput {
+  to: string;
+  name: string;
+  shopName: string;
+  city?: string | null;
+  email: string;
+  phone?: string | null;
+  units?: number | null;
+  message?: string | null;
+}
+
+/** Aviso interno: alguém pediu o BarberPro pelo formulário da vitrine. */
+export async function sendLeadNotificationEmail(input: LeadNotificationInput) {
+  const row = (label: string, value?: string | number | null) =>
+    value === undefined || value === null || value === ""
+      ? ""
+      : `<p style="margin:4px 0;"><strong>${escapeHtml(label)}:</strong> ${escapeHtml(String(value))}</p>`;
+  const html = `
+    <div style="font-family: Arial, Helvetica, sans-serif; background:#f4f5f7; padding:24px;">
+      <div style="max-width:560px; margin:0 auto; background:#ffffff; border-radius:6px; overflow:hidden; border:1px solid #e5e7eb;">
+        <div style="background:#0d141e; padding:20px 24px; border-bottom:4px solid #dfa338;">
+          <h1 style="margin:0; font-size:20px; color:#dfa338;">Nova solicitação do BarberPro</h1>
+        </div>
+        <div style="padding:24px; color:#1f2937; font-size:14px; line-height:1.6;">
+          ${row("Nome", input.name)}
+          ${row("Barbearia", input.shopName)}
+          ${row("Cidade", input.city)}
+          ${row("E-mail", input.email)}
+          ${row("Telefone", input.phone)}
+          ${row("Unidades", input.units)}
+          ${input.message ? `<p style="margin:12px 0 4px;"><strong>Mensagem:</strong></p><p style="margin:0; white-space:pre-wrap;">${escapeHtml(input.message)}</p>` : ""}
+          <p style="font-size:12px; color:#6b7280; margin-top:18px;">O pedido também ficou salvo no painel, em Interessados.</p>
+        </div>
+      </div>
+    </div>
+  `;
+  return dispatchEmail({
+    appointmentId: null,
+    to: input.to,
+    subject: `Novo interessado: ${input.shopName} (${input.name})`,
+    html
+  });
+}

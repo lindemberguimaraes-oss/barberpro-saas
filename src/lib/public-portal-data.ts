@@ -52,6 +52,8 @@ export interface PublicPortalData {
   branches: Branch[];
   lockedBranch: Branch | null;
   units: PublicUnit[];
+  /** Endereço do cliente (/c/<brandSlug>), para o link "Outras unidades". */
+  brandSlug: string | null;
 }
 
 export async function getPublicPortalData(branchSlug?: string): Promise<PublicPortalData | null> {
@@ -159,5 +161,5 @@ export async function getPublicPortalData(branchSlug?: string): Promise<PublicPo
       };
     });
 
-  return { settings, services, products, barbers, branches, lockedBranch, units };
+  return { settings, services, products, barbers, branches, lockedBranch, units, brandSlug: globalSettings.brand_slug ?? null };
 }

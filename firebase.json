@@ -5,7 +5,8 @@
     "trailingSlash": false,
     "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
     "rewrites": [
-      { "source": "/u/**", "destination": "/u/_.html" }
+      { "source": "/u/**", "destination": "/u/_.html" },
+      { "source": "/c/**", "destination": "/c/_.html" }
     ],
     "headers": [
       {

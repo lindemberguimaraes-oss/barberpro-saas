@@ -10,5 +10,5 @@ export function generateStaticParams() {
 }
 
 export default function BranchBookingPage() {
-  return <PublicPortalLoader fromPath />;
+  return <PublicPortalLoader mode="branch" />;
 }

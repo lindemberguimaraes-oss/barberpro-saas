@@ -7,41 +7,45 @@ import { apiFetch } from "@/lib/api-client";
 import type { PublicPortalData } from "@/lib/public-portal-data";
 
 /**
- * Carrega o portal público pela API. Com `fromPath`, lê o slug da URL real (/u/<slug>),
- * pois no front estático todas as unidades são servidas pelo mesmo HTML (rewrite do Firebase).
+ * Site público de uma barbearia cliente, carregado pela API (o front estático usa um
+ * único HTML por rota e lê o endereço real da URL — rewrites do Firebase):
+ * - mode "brand":  /c/<cliente>  → escolha da unidade (ou vai direto, se só houver uma)
+ * - mode "branch": /u/<unidade>  → site de agendamento da unidade
  */
-export default function PublicPortalLoader({ fromPath = false }: { fromPath?: boolean }) {
+export default function PublicPortalLoader({ mode }: { mode: "brand" | "branch" }) {
   const [data, setData] = useState<PublicPortalData | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    let slug: string | undefined;
-    if (fromPath) {
-      const match = window.location.pathname.match(/^\/u\/([^/?#]+)/);
-      slug = match ? decodeURIComponent(match[1]) : undefined;
-      if (!slug) {
-        setError("Unidade não encontrada.");
-        return;
-      }
+    const prefix = mode === "brand" ? "c" : "u";
+    const match = window.location.pathname.match(new RegExp(`^/${prefix}/([^/?#]+)`));
+    const slug = match ? decodeURIComponent(match[1]).toLowerCase() : "";
+    const notFound = mode === "brand" ? "Barbearia não encontrada." : "Unidade não encontrada.";
+    if (!slug || slug === "_") {
+      setError(notFound);
+      return;
     }
 
-    const query = slug ? `?slug=${encodeURIComponent(slug)}` : "";
+    const query = mode === "branch" ? `?slug=${encodeURIComponent(slug)}` : "";
     apiFetch(`/api/public/portal${query}`, { cache: "no-store" })
       .then(async (res) => {
         const json = await res.json().catch(() => ({}));
         if (!res.ok) {
-          setError(res.status === 404 ? "Unidade não encontrada." : json.error || "Falha ao carregar.");
+          setError(res.status === 404 ? notFound : json.error || "Falha ao carregar.");
           return;
         }
-        setData(json as PublicPortalData);
+        const portal = json as PublicPortalData;
+        if (mode === "brand" && portal.brandSlug?.toLowerCase() !== slug) {
+          setError(notFound);
+          return;
+        }
+        setData(portal);
       })
       .catch(() => setError("Não foi possível conectar ao servidor de agendamentos."));
-  }, [fromPath]);
+  }, [mode]);
 
-  // Página inicial com várias unidades: cada uma é um site separado, aqui só se escolhe.
   const units = data?.units ?? [];
-  const chooseUnit = !fromPath && units.length > 1;
-  const onlyUnit = !fromPath && units.length === 1 ? units[0] : null;
+  const onlyUnit = mode === "brand" && units.length === 1 ? units[0] : null;
 
   useEffect(() => {
     if (onlyUnit) window.location.replace(`/u/${encodeURIComponent(onlyUnit.slug)}${window.location.search}`);
@@ -49,10 +53,9 @@ export default function PublicPortalLoader({ fromPath = false }: { fromPath?: bo
 
   useEffect(() => {
     if (!data) return;
-    document.title = chooseUnit
-      ? `${data.settings.name} • Escolha sua unidade`
-      : `${data.settings.name} • Agende seu horário`;
-  }, [data, chooseUnit]);
+    document.title =
+      mode === "brand" ? `${data.settings.name} • Escolha sua unidade` : `${data.settings.name} • Agende seu horário`;
+  }, [data, mode]);
 
   if (error) {
     return (
@@ -68,12 +71,21 @@ export default function PublicPortalLoader({ fromPath = false }: { fromPath?: bo
   if (!data || onlyUnit) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-ink-950 text-sm text-gray-400">
-        Carregando agenda...
+        Carregando...
       </div>
     );
   }
 
-  if (chooseUnit) return <UnitChooser settings={data.settings} units={units} />;
+  if (mode === "brand") {
+    if (units.length === 0) {
+      return (
+        <div className="min-h-screen flex items-center justify-center bg-ink-950 text-gray-300 px-4 text-center">
+          Nenhuma unidade com agendamento online no momento.
+        </div>
+      );
+    }
+    return <UnitChooser settings={data.settings} units={units} />;
+  }
 
   return (
     <PublicPortal
@@ -83,6 +95,7 @@ export default function PublicPortalLoader({ fromPath = false }: { fromPath?: bo
       barbers={data.barbers}
       branches={data.branches}
       lockedBranch={data.lockedBranch}
+      brandSlug={data.brandSlug}
     />
   );
 }

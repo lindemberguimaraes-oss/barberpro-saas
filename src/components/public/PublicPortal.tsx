@@ -65,6 +65,8 @@ interface PublicPortalProps {
   barbers: PublicBarber[];
   branches?: Branch[];
   lockedBranch?: Branch | null;
+  /** Endereço do cliente (/c/<brandSlug>) com a escolha de unidades. */
+  brandSlug?: string | null;
 }
 
 interface BookingConfirmation {
@@ -95,7 +97,8 @@ export default function PublicPortal({
   products,
   barbers,
   branches = [],
-  lockedBranch = null
+  lockedBranch = null,
+  brandSlug = null
 }: PublicPortalProps) {
   const palette = resolvePalette(settings);
   const card = palette.sharp ? "rounded-md" : "rounded-2xl";
@@ -770,8 +773,8 @@ export default function PublicPortal({
                         <strong className="text-[var(--text-primary)] font-medium">{lockedBranch.name}</strong>
                         · {lockedBranch.address}
                       </span>
-                      {branches.length > 1 && (
-                        <Link href="/" className="underline underline-offset-4 hover:text-[var(--accent)]">
+                      {branches.length > 1 && brandSlug && (
+                        <Link href={`/c/${brandSlug}`} className="underline underline-offset-4 hover:text-[var(--accent)]">
                           Outras unidades
                         </Link>
                       )}

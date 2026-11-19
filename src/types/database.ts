@@ -19,6 +19,8 @@ export type PaymentMethod = "PIX" | "CARTAO" | "CARTAO_CREDITO" | "CARTAO_DEBITO
 export interface BarbershopSettings {
   id: string;
   branch_id?: string | null;
+  /** Endereço público do cliente: /c/<brand_slug> (só na configuração geral). */
+  brand_slug?: string | null;
   name: string;
   slogan: string;
   address: string;
