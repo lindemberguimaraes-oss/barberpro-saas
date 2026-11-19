@@ -142,6 +142,19 @@ export default function PublicPortal({
   const [customerEmail, setCustomerEmail] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
   const [reminderOptIn, setReminderOptIn] = useState(true);
+  // "Lembrar meus dados": guardado só neste aparelho (sem senha, sem cadastro).
+  const [rememberMe, setRememberMe] = useState(true);
+  const [returningName, setReturningName] = useState<string | null>(null);
+  const [editingSaved, setEditingSaved] = useState(false);
+
+  useEffect(() => {
+    const saved = loadSavedCustomer();
+    if (!saved) return;
+    setCustomerName(saved.name);
+    setCustomerPhone(saved.phone);
+    setCustomerEmail(saved.email);
+    setReturningName(saved.name);
+  }, []);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [confirmation, setConfirmation] = useState<BookingConfirmation | null>(null);
@@ -340,6 +353,15 @@ export default function PublicPortal({
         setErrorMsg(data.error || "Não foi possível concluir o agendamento.");
         if (res.status === 409) void fetchAvailability({ silent: true });
         return;
+      }
+
+      if (rememberMe) {
+        saveCustomer({ name: customerName.trim(), phone: customerPhone, email: customerEmail.trim() });
+        setReturningName(customerName.trim());
+        setEditingSaved(false);
+      } else {
+        clearSavedCustomer();
+        setReturningName(null);
       }
 
       setConfirmation({
@@ -978,6 +1000,44 @@ export default function PublicPortal({
                   display={display}
                   surface={surface}
                 >
+                  {returningName && !editingSaved ? (
+                    <div className={`${ctl} border border-[var(--accent)]/40 bg-[var(--accent)]/[0.06] p-4 flex flex-wrap items-center justify-between gap-3`}>
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span className="w-10 h-10 rounded-full grid place-items-center bg-[var(--accent)] text-[var(--accent-text)] font-semibold shrink-0">
+                          {returningName.charAt(0).toUpperCase()}
+                        </span>
+                        <div className="min-w-0">
+                          <p className="font-semibold truncate">Olá de novo, {returningName.split(" ")[0]}!</p>
+                          <p className={`text-sm ${muted} truncate`}>
+                            {customerPhone} · {customerEmail}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2 text-sm">
+                        <button
+                          type="button"
+                          onClick={() => setEditingSaved(true)}
+                          className={`px-3 py-2 ${ctl} border border-[var(--border-color)] hover:border-[var(--accent)] transition`}
+                        >
+                          Editar
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            clearSavedCustomer();
+                            setReturningName(null);
+                            setEditingSaved(false);
+                            setCustomerName("");
+                            setCustomerPhone("");
+                            setCustomerEmail("");
+                          }}
+                          className={`px-3 py-2 ${ctl} ${muted} hover:text-[var(--text-primary)] transition`}
+                        >
+                          Não é você?
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
                   <div className="grid sm:grid-cols-2 gap-4">
                     <Field label="Nome completo" htmlFor="bp-name" className="sm:col-span-2">
                       <input
@@ -1021,7 +1081,20 @@ export default function PublicPortal({
                       />
                     </Field>
                   </div>
+                  )}
                   <label className={`mt-4 flex items-start gap-3 text-sm ${muted} cursor-pointer`}>
+                    <input
+                      type="checkbox"
+                      checked={rememberMe}
+                      onChange={(e) => setRememberMe(e.target.checked)}
+                      className="mt-0.5 w-4 h-4 accent-[var(--accent)]"
+                    />
+                    <span>
+                      Lembrar meus dados neste aparelho para o próximo agendamento.
+                      <span className="block text-xs opacity-80">Fica salvo só aqui, sem senha e sem criar conta.</span>
+                    </span>
+                  </label>
+                  <label className={`mt-3 flex items-start gap-3 text-sm ${muted} cursor-pointer`}>
                     <input
                       type="checkbox"
                       checked={reminderOptIn}
@@ -1598,4 +1671,44 @@ function Detail({ label, value }: { label: string; value: string }) {
       <dd className="mt-1 font-medium">{value}</dd>
     </div>
   );
+}
+
+// ======================================================================
+// Dados do cliente lembrados no aparelho (localStorage)
+// ======================================================================
+
+interface SavedCustomer {
+  name: string;
+  phone: string;
+  email: string;
+}
+
+const SAVED_CUSTOMER_KEY = "barberpro:cliente:v1";
+
+function loadSavedCustomer(): SavedCustomer | null {
+  try {
+    const raw = window.localStorage.getItem(SAVED_CUSTOMER_KEY);
+    if (!raw) return null;
+    const data = JSON.parse(raw) as Partial<SavedCustomer>;
+    if (!data.name || !data.phone || !data.email) return null;
+    return { name: String(data.name), phone: maskBrazilPhone(String(data.phone)), email: String(data.email) };
+  } catch {
+    return null;
+  }
+}
+
+function saveCustomer(data: SavedCustomer) {
+  try {
+    window.localStorage.setItem(SAVED_CUSTOMER_KEY, JSON.stringify(data));
+  } catch {
+    /* armazenamento indisponível (aba anônima, bloqueado): segue sem lembrar */
+  }
+}
+
+function clearSavedCustomer() {
+  try {
+    window.localStorage.removeItem(SAVED_CUSTOMER_KEY);
+  } catch {
+    /* ignorado */
+  }
 }

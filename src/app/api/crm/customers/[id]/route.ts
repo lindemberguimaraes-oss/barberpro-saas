@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requireAdmin, requireStaff } from "@/lib/auth-guard";
 import { createClient } from "@/lib/supabase/server";
 import { logAuditEvent } from "@/lib/audit";
+import { canonicalBrazilPhone, normalizeEmail } from "@/lib/phone";
 
 const updateCustomerSchema = z.object({
   name: z.string().min(2).optional(),
@@ -27,7 +28,8 @@ export async function PATCH(
 
   const payload = {
     ...parsed.data,
-    email: parsed.data.email === "" ? null : parsed.data.email
+    email: parsed.data.email === "" ? null : parsed.data.email ? normalizeEmail(parsed.data.email) : parsed.data.email,
+    ...(parsed.data.phone !== undefined ? { phone: canonicalBrazilPhone(parsed.data.phone) } : {})
   };
 
   const supabase = await createClient();

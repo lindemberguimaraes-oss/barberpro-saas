@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { predictNoShowRisk } from "@/lib/ai-noshow";
 import { resolveEffectiveBranchSettings } from "@/lib/branch-settings";
 import { sendBookingConfirmationEmail } from "@/lib/email";
+import { canonicalBrazilPhone, normalizeEmail } from "@/lib/phone";
 import {
   generateProtocolCode,
   isProtocolCollision,
@@ -34,7 +35,15 @@ export interface CreateBookingPayload {
   createdBy?: string | null;
 }
 
-export async function createAppointmentWithSideEffects(payload: CreateBookingPayload) {
+export async function createAppointmentWithSideEffects(rawPayload: CreateBookingPayload) {
+  // Telefone e e-mail num formato único: o mesmo cliente é reconhecido mesmo que digite diferente.
+  const payload: CreateBookingPayload = {
+    ...rawPayload,
+    customerName: rawPayload.customerName.trim().replace(/\s+/g, " "),
+    customerPhone: canonicalBrazilPhone(rawPayload.customerPhone),
+    customerEmail: normalizeEmail(rawPayload.customerEmail) || undefined
+  };
+
   const admin = process.env.SUPABASE_SERVICE_ROLE_KEY
     ? getSupabaseAdmin()
     : await createClient();

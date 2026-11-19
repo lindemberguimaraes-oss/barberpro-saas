@@ -168,3 +168,16 @@ test("summarizeFinancePeriod handles empty period and negative discount guards s
   assert.equal(calculateNetAppointmentTotal(50, -10), 50);
   assert.equal(calculateCommissionAmount(100, 150), 100);
 });
+
+test("Telefone em formato único: o mesmo cliente é reconhecido de qualquer jeito que digitar", async () => {
+  const { canonicalBrazilPhone, phoneDigits, normalizeEmail } = await import("../src/lib/phone.ts");
+
+  const variantes = ["85988887777", "(85) 98888-7777", "+55 85 98888-7777", "55 (85) 98888 7777", " 85 9 8888-7777 "];
+  for (const v of variantes) {
+    assert.equal(canonicalBrazilPhone(v), "(85) 98888-7777", `variação: ${v}`);
+    assert.equal(phoneDigits(v), "85988887777");
+  }
+  assert.equal(canonicalBrazilPhone("8533330000"), "(85) 3333-0000");
+  assert.equal(canonicalBrazilPhone("12345"), "12345");
+  assert.equal(normalizeEmail("  Joao.Silva@Gmail.COM "), "joao.silva@gmail.com");
+});

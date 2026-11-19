@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requireStaff } from "@/lib/auth-guard";
 import { createClient } from "@/lib/supabase/server";
 import { sanitizeSearchTerm } from "@/lib/search";
+import { canonicalBrazilPhone, normalizeEmail, phoneDigits as toPhoneDigits } from "@/lib/phone";
 import { logAuditEvent } from "@/lib/audit";
 
 const customerSchema = z.object({
@@ -43,9 +44,9 @@ export async function POST(request: NextRequest) {
   }
 
   const cleanName = parsed.data.name.trim();
-  const cleanEmail = parsed.data.email?.trim() || null;
-  const cleanPhone = parsed.data.phone.trim();
-  const phoneDigits = cleanPhone.replace(/\D/g, "");
+  const cleanEmail = normalizeEmail(parsed.data.email) || null;
+  const cleanPhone = canonicalBrazilPhone(parsed.data.phone);
+  const phoneDigits = toPhoneDigits(cleanPhone);
 
   const supabase = await createClient();
 
@@ -66,7 +67,7 @@ export async function POST(request: NextRequest) {
   if (phoneDigits.length >= 8) {
     const { data: allPhones } = await supabase.from("customers").select("id, name, phone");
     const dupPhone = (allPhones || []).find(
-      (c) => c.phone && c.phone.replace(/\D/g, "") === phoneDigits
+      (c) => c.phone && toPhoneDigits(c.phone) === phoneDigits
     );
     if (dupPhone) {
       return NextResponse.json(
