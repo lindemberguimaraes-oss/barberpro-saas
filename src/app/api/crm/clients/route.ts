@@ -38,6 +38,7 @@ export async function GET() {
       phone: b.phone || "",
       active: Boolean(b.active),
       isMatrix: Boolean(b.is_matrix),
+      isTest: Boolean(b.is_test),
       services: countBy(services, b.id),
       barbers: countBy(staff, b.id, (r) => r.role === "COLABORADOR" || r.role === "ADMIN"),
       team: countBy(staff, b.id)

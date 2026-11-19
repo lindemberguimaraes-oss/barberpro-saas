@@ -12,6 +12,7 @@ interface ClientBranch {
   phone: string;
   active: boolean;
   isMatrix: boolean;
+  isTest: boolean;
   services: number;
   barbers: number;
   team: number;
@@ -114,7 +115,7 @@ export default function BarbeariasPage() {
                     <span className="block font-display text-xl font-semibold">{c.name}</span>
                     <span className="block text-sm text-gray-400 mt-0.5">
                       {activeBranches.length} {activeBranches.length === 1 ? "filial" : "filiais"}
-                      {activeBranches.length > 0 && ` · ${activeBranches.map((b) => b.name.split(" — ").pop()).join(" · ")}`}
+                      {activeBranches.length > 0 && ` · ${activeBranches.filter((b) => !b.isTest).map((b) => b.name.split(" — ").pop()).join(" · ")}`}
                     </span>
                   </span>
                   <ChevronDown className={`w-5 h-5 shrink-0 transition ${isOpen ? "rotate-180" : ""}`} style={{ color: c.accent }} />
@@ -144,6 +145,11 @@ export default function BarbeariasPage() {
                               <p className="font-semibold">
                                 {b.name}
                                 {b.isMatrix && <span className="ml-2 text-[10px] px-1.5 py-0.5 rounded bg-brass/15 text-brass align-middle">Matriz</span>}
+                                {b.isTest && (
+                                  <span className="ml-2 text-[10px] px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300 align-middle">
+                                    Teste · fora da página do cliente
+                                  </span>
+                                )}
                               </p>
                               <span
                                 className={`text-[11px] px-2 py-0.5 rounded-full whitespace-nowrap ${

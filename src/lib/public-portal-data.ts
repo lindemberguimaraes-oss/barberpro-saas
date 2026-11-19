@@ -145,7 +145,7 @@ export async function getPublicPortalData(branchSlug?: string): Promise<PublicPo
   }
 
   const units: PublicUnit[] = branches
-    .filter((b) => b.slug)
+    .filter((b) => b.slug && !b.is_test)
     .map((b) => {
       const custom = settingsRows.find((r) => r.branch_id === b.id);
       return {

@@ -773,7 +773,7 @@ export default function PublicPortal({
                         <strong className="text-[var(--text-primary)] font-medium">{lockedBranch.name}</strong>
                         · {lockedBranch.address}
                       </span>
-                      {branches.length > 1 && brandSlug && (
+                      {branches.length > 1 && brandSlug && !lockedBranch?.is_test && (
                         <Link href={`/c/${brandSlug}`} className="underline underline-offset-4 hover:text-[var(--accent)]">
                           Outras unidades
                         </Link>

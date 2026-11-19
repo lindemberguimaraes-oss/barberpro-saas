@@ -64,6 +64,8 @@ export interface Branch {
   cnpj?: string | null;
   active: boolean;
   is_matrix: boolean;
+  /** Filial de teste: funciona por /u/<slug>, mas não aparece na página do cliente. */
+  is_test?: boolean;
   /** Horário (HH:MM:SS) em que o checklist diário de despesas aparece. */
   expense_checklist_time?: string | null;
   created_at: string;
